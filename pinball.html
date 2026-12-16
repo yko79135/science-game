@@ -674,9 +674,15 @@ requestAnimationFrame(loop);
   var NA = window.Audio;
   window.Audio = function (src) { if (src && String(src).indexOf('pinball-bgm') >= 0) return {play: function () { return Promise.resolve(); }, pause: function () {}}; return new NA(src); };
   window.Audio.prototype = NA.prototype;
-  setTimeout(function () { window.Audio = NA;
+  // belt and braces: any other element playing the song is refused, whenever it was created
+  var natPlay = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    if (this !== bgm && /pinball-bgm/.test(this.currentSrc || this.src || '')) return Promise.resolve();
+    return natPlay.apply(this, arguments);
+  };
+  document.addEventListener('DOMContentLoaded', function () { window.Audio = NA;
     document.querySelectorAll('aside .btns button').forEach(function (x) { if (x.id !== 'bgmBtn' && /음악/.test(x.textContent)) x.remove(); });
-  }, 0);
+  });
   // countdown 3-2-1-GO
   var cd = document.getElementById('countdown');
   if (cd) new MutationObserver(function () {
