@@ -477,7 +477,8 @@ function step() {
   for (let i = marbles.length - 1; i >= 0; i--) {
     const m = marbles[i];
     const v = m.velocity, sp = Math.hypot(v.x, v.y);
-    if (sp > 22) Body.setVelocity(m, {x: v.x * 22 / sp, y: v.y * 22 / sp});
+    const cap = m.liftUntil > tick ? 30 : 22; // balls hit by a flower bomb or fireworks may fly faster for a moment
+    if (sp > cap) Body.setVelocity(m, {x: v.x * cap / sp, y: v.y * cap / sp});
     if (m.position.x < 0 || m.position.x > W || m.position.y < -100) Body.setPosition(m, {x: W / 2, y: Math.max(60, Math.min(m.position.y, H - 200))});
     if (m.position.y > FINISH) {
       marbles.splice(i, 1); Composite.remove(engine.world, m); finish(m);
@@ -529,7 +530,7 @@ function burst(hue, wide) {
 // ---------- layout ----------
 // deluxe mode: closer camera, with the leader lower on screen so the pack behind it stays in view
 // (on average about as many balls are on screen as in normal mode)
-let DELUXE_VIEW = 800, DELUXE_LEAD = 0.7;
+let DELUXE_VIEW = 800, DELUXE_LEAD = 0.78;
 let scale = 1, viewH = 1300, dpr = 1, GUT = 0; // GUT: side strips for special deluxe mode
 function resize() {
   dpr = window.devicePixelRatio || 1;
@@ -966,7 +967,11 @@ requestAnimationFrame(loop);
       shots.push({k: 'beam', e: e, m: m, x0: h.x, y0: h.y, x: h.x, y: h.y, T: 20, t: 0});
       if (s) [1568, 2093, 2637].forEach(function (f, k) { s.bell(f, k * 0.06, 0.25, 0.4); });
     } else if (e.power === 'gift') {
-      shots.push({k: 'box', e: e, m: m, x0: h.x, y0: h.y, x: h.x, y: h.y, T: 44, t: 0, arc: 120});
+      var pool = marbles.filter(function (o) { return o !== m && !busy(o) && visible(o.position.y) && o.position.y < FINISH - 150; });
+      pool.sort(function (a, b) { return Math.hypot(a.position.x - m.position.x, a.position.y - m.position.y) - Math.hypot(b.position.x - m.position.x, b.position.y - m.position.y); });
+      [m].concat(pool.slice(0, 2)).forEach(function (o, k) {
+        shots.push({k: 'box', e: e, m: o, x0: h.x, y0: h.y, x: h.x, y: h.y, T: 44 + k * 6, t: -k * 6, arc: 120 + k * 30});
+      });
       if (s) s.tone(500, 0, 0.3, 'triangle', 0.2, 1200);
     }
   }
@@ -977,13 +982,23 @@ requestAnimationFrame(loop);
       parts.push({x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: life * rnd(.6, 1), max: life, c: colors[i % colors.length], s: rnd(size * .5, size)});
     }
   }
-  function blast(x, y, R, up, out, e) {
+  function blast(x, y, R, up, out, e, lift, dur) {
     marbles.forEach(function (m) {
       if (busy(m)) return;
       var dx = m.position.x - x, dy = m.position.y - y, d = Math.hypot(dx, dy);
       if (d > R) return;
       var k = 1 - d / R, ux = d ? dx / d : rnd(-1, 1);
       Body.setVelocity(m, {x: m.velocity.x * 0.3 + ux * out * k, y: -up * (0.5 + k)});
+      if (lift) { m.liftUntil = tick + Math.round(dur * (0.5 + k)); m.lift = lift * (0.5 + k); }
+    });
+  }
+  // updraft after a flower bomb or fireworks: keeps pushing the hit balls upward for a moment
+  function updraft() {
+    marbles.forEach(function (m) {
+      if (!(m.liftUntil > tick) || busy(m)) return;
+      var v = m.velocity, vy = v.y - m.lift;
+      if (vy < -30) vy = -30;
+      Body.setVelocity(m, {x: v.x, y: vy});
     });
   }
   // a party-popper "pop" (with a bell) or a firework crackle; nothing that sounds like an explosion
@@ -1005,11 +1020,11 @@ requestAnimationFrame(loop);
   function impact(sh) {
     var e = sh.e, s = S();
     if (sh.k === 'bomb') {
-      blast(sh.x, sh.y, 280, 16, 19, e); shake = 11; pop(true);
+      blast(sh.x, sh.y, 340, 24, 13, e, 1.0, 45); shake = 14; pop(true);
       burst(sh.x, sh.y, 150, ['#e0464b', '#f6d77b', '#3ddc84', '#7fd3ff', '#ff8fd8', '#fff'], 18, 70, 9);
       fx.push({k: 'ring', x: sh.x, y: sh.y, life: 30, max: 30, R: 280, c: '255,230,150'});
     } else if (sh.k === 'rocket') {
-      blast(sh.x, sh.y, 190, 13, 13, e); shake = Math.max(shake, 5); pop(false);
+      blast(sh.x, sh.y, 240, 19, 9, e, 0.75, 32); shake = Math.max(shake, 7); pop(false);
       var hue = Math.floor(rnd(0, 360));
       burst(sh.x, sh.y, 75, ['hsl(' + hue + ',95%,65%)', 'hsl(' + ((hue + 60) % 360) + ',95%,70%)', '#fff'], 13, 65, 7);
       fx.push({k: 'ring', x: sh.x, y: sh.y, life: 24, max: 24, R: 190, c: '255,255,255'});
@@ -1047,6 +1062,7 @@ requestAnimationFrame(loop);
 
   function step2() {
     if (!on || !engine) return;
+    updraft();
     // top limit keeps the speech bubble (drawn well above the head) inside the picture, below the title banner
     var top = camY + 288, bot = camY + viewH - 30;
     elves.forEach(function (e) {
@@ -1065,7 +1081,7 @@ requestAnimationFrame(loop);
         if (started && !winShown && tick > 100 && marbles.length && --e.cd <= 0) {
           // only cast while standing on a free spot, so the thrower never stands on another helper
           var m = (Math.abs(e.ty - e.y) < 4 && freeAt(e, e.y)) ? pickTarget(e) : null;
-          if (m) { e.target = m; e.wind = 36; e.say = 95; e.cd = rnd(250, 430); }
+          if (m) { e.target = m; e.wind = 36; e.say = 95; e.cd = e.power === 'gift' ? rnd(120, 210) : rnd(250, 430); }
           else e.cd = 10;
         }
       }
