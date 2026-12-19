@@ -195,13 +195,58 @@ function windmill(x, y, arm, w) {
   return b;
 }
 
+// half-circle bumpers on both side walls; inner pegs keep a ball-wide gap from them
+function wallPegs(add, y) {
+  for (const x of [6, W - 6]) { const b = Bodies.circle(x, y, 16, {...OPT, restitution: 0.7}); b.isPeg = true; b.isWallPeg = true; add(b); }
+}
+// trampoline: anything that lands on it is thrown back up
+function trampoline(x, y, w) {
+  const b = Bodies.rectangle(x, y, w, 14, {...OPT, restitution: 0.9, chamfer: {radius: 6}});
+  b.isTrampoline = true; b.tw = w; b.flash = 0;
+  return b;
+}
+function hookTrampolines() {
+  Matter.Events.on(engine, 'collisionStart', ev => {
+    for (const p of ev.pairs) {
+      const a = p.bodyA.parent || p.bodyA, c = p.bodyB.parent || p.bodyB;
+      const t = a.isTrampoline ? a : c.isTrampoline ? c : null, m = t === a ? c : a;
+      if (t && !m.isStatic && m.circleRadius) { m._tramp = t; }
+    }
+  });
+  Matter.Events.on(engine, 'afterUpdate', () => {
+    for (const m of marbles) if (m._tramp) {
+      const t = m._tramp; m._tramp = null; t.flash = 14;
+      const vx = Math.max(-7, Math.min(7, m.velocity.x * 0.6 + (Math.random() - 0.5) * 7));
+      Body.setVelocity(m, {x: vx, y: -(11 + Math.random() * 3)});
+    }
+  });
+}
+function drawTrampoline(b) {
+  const {x, y} = b.position, w = b.tw, sag = b.flash > 0 ? b.flash * 0.9 : 0;
+  if (b.flash > 0) b.flash--;
+  ctx.lineWidth = 6; ctx.strokeStyle = '#d9b45a'; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x - w / 2 + 10, y + 4); ctx.lineTo(x - w / 2 - 6, y + 46); ctx.moveTo(x + w / 2 - 10, y + 4); ctx.lineTo(x + w / 2 + 6, y + 46); ctx.stroke();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff3c4';
+  for (let i = 0; i <= 6; i++) { const sx = x - w / 2 + 14 + i * (w - 28) / 6; ctx.beginPath(); ctx.moveTo(sx, y + 2 + sag * Math.sin(Math.PI * (i + 0.5) / 7)); for (let k = 1; k <= 4; k++) ctx.lineTo(sx + (k % 2 ? 5 : -5), y + 2 + k * 6); ctx.stroke(); }
+  ctx.lineWidth = 5; ctx.strokeStyle = '#d9b45a'; ctx.beginPath(); ctx.moveTo(x - w / 2, y + 28); ctx.lineTo(x + w / 2, y + 28); ctx.stroke();
+  const seg = 10;
+  for (let i = 0; i < seg; i++) {
+    const x0 = x - w / 2 + i * w / seg, x1 = x0 + w / seg, m0 = sag * Math.sin(Math.PI * i / seg), m1 = sag * Math.sin(Math.PI * (i + 1) / seg);
+    ctx.fillStyle = i % 2 ? '#fdf6e3' : '#c8333a';
+    ctx.beginPath(); ctx.moveTo(x0, y - 7 + m0); ctx.lineTo(x1, y - 7 + m1); ctx.lineTo(x1, y + 7 + m1); ctx.lineTo(x0, y + 7 + m0); ctx.closePath(); ctx.fill();
+  }
+  ctx.lineWidth = 2.5; ctx.strokeStyle = '#d9b45a'; ctx.lineCap = 'butt';
+  ctx.beginPath(); ctx.moveTo(x - w / 2, y - 7); ctx.quadraticCurveTo(x, y - 7 + sag * 2, x + w / 2, y - 7); ctx.stroke();
+}
+
 function windmillGarden(add, dy, d) {
   add(windmill(230, 1880 + dy, 130, 0.045 * d));
   add(windmill(670, 1880 + dy, 130, -0.045 * d));
   add(seg(0, 2010 + dy, 140, 2090 + dy)); add(seg(W, 2010 + dy, 760, 2090 + dy));
   add(peg(450, 1960 + dy, 14));
-  add(windmill(450, 2210 + dy, 165, 0.035 * d));
+  add(trampoline(450, 2225 + dy, 220));
   for (let x = 80; x < W; x += 105) add(peg(x, 2420 + dy, 9));
+  wallPegs(add, 2420 + dy);
   add(windmill(190, 2560 + dy, 95, -0.06 * d));
   add(windmill(710, 2560 + dy, 95, 0.06 * d));
 }
@@ -211,20 +256,25 @@ function crossField(add, dy) {
   add(spinner(450, 3080 + dy, 230, 0.04, true));
   add(spinner(225, 3340 + dy, 210, -0.03, true));
   add(spinner(675, 3340 + dy, 210, 0.03, true));
-  for (const y of [2700, 2950, 3210, 3460])
-    for (let x = 60; x < W; x += 130) add(peg(x + (y % 2 ? 0 : 30), y + dy, 8));
+  [2700, 2950, 3210, 3460].forEach((y, i) => {
+    for (let x = 60; x < W; x += 130) add(peg(x + (i % 2 ? 65 : 0), y + dy, 8));
+    wallPegs(add, y + dy);
+  });
 }
 
 function buildCourse() {
   statics = []; spinners = [];
   // skip pegs too close to the side walls, where a ball could wedge
-  const add = b => { if (b.isPeg && (b.position.x < 64 || b.position.x > W - 64)) return; statics.push(b); };
+  const add = b => { if (b.isPeg && !b.isWallPeg && (b.position.x < 82 || b.position.x > W - 82)) return; statics.push(b); };
+  hookTrampolines();
   add(Bodies.rectangle(-30, H / 2, 60, H + 600, OPT));
   add(Bodies.rectangle(W + 30, H / 2, 60, H + 600, OPT));
   add(Bodies.rectangle(W / 2, -30, W, 60, OPT));
   // 1. peg field
-  for (let r = 0, y = 440; y < 1180; r++, y += 72)
+  for (let r = 0, y = 440; y < 1180; r++, y += 72) {
     for (let x = (r % 2 ? 95 : 50); x < W - 30; x += 90) add(peg(x, y));
+    wallPegs(add, y);
+  }
   // 2. funnel + spinners
   add(seg(0, 1250, 360, 1420)); add(seg(W, 1250, 540, 1420));
   add(spinner(450, 1570, 300, 0.035));
@@ -240,8 +290,10 @@ function buildCourse() {
   // 6. second windmill garden
   windmillGarden(add, 2300, -1);
   // 7. snowflake peg field
-  for (let r = 0, y = 5020; y < 5700; r++, y += 64)
+  for (let r = 0, y = 5020; y < 5700; r++, y += 64) {
     for (let x = (r % 2 ? 90 : 45); x < W - 25; x += 90) add(peg(x, y, 8));
+    wallPegs(add, y);
+  }
   add(windmill(225, 5360, 80, 0.05)); add(windmill(675, 5360, 80, -0.05));
   // 8. final funnel + gatekeeper
   add(seg(0, 5800, 385, 6060)); add(seg(W, 5800, 515, 6060));
@@ -439,6 +491,7 @@ function draw() {
     ctx.lineWidth = 2.5;
     for (const b of statics) {
       if (b.isWindmill) { drawWindmill(b); continue; }
+      if (b.isTrampoline) { drawTrampoline(b); continue; }
       if (b.isPeg) { ctx.fillStyle = '#f2c14e'; ctx.strokeStyle = '#fff3c4'; }
       else if (b.isSpinner) { ctx.fillStyle = '#c8333a'; ctx.strokeStyle = '#ffd0d0'; }
       else { ctx.fillStyle = '#17402e'; ctx.strokeStyle = '#d9b45a'; }
@@ -627,7 +680,7 @@ requestAnimationFrame(loop);
     });
   }
   // separate budgets so ball-ball clacks and bar clangs are never drowned out by peg tinks
-  var lim = {peg: {gap: 55, max: 10}, ball: {gap: 40, max: 12}, bar: {gap: 45, max: 10}, wall: {gap: 90, max: 6}}, st = {};
+  var lim = {peg: {gap: 55, max: 10}, ball: {gap: 40, max: 12}, bar: {gap: 45, max: 10}, wall: {gap: 90, max: 6}, tramp: {gap: 70, max: 8}}, st = {};
   function ok(kind, now) {
     var s = st[kind] || (st[kind] = {last: 0, n: 0, t0: 0}), L = lim[kind];
     if (now - s.t0 > 1000) { s.t0 = now; s.n = 0; }
@@ -646,11 +699,12 @@ requestAnimationFrame(loop);
       if (!inView(m.position.y)) continue;
       var kind, sp;
       if (aB && bB) { kind = 'ball'; sp = Math.hypot(a.velocity.x - b.velocity.x, a.velocity.y - b.velocity.y); }
-      else { sp = Math.hypot(m.velocity.x, m.velocity.y); kind = o.isPeg ? 'peg' : (o.isSpinner || o.isWindmill) ? 'bar' : 'wall'; }
+      else { sp = Math.hypot(m.velocity.x, m.velocity.y); kind = o.isTrampoline ? 'tramp' : o.isPeg ? 'peg' : (o.isSpinner || o.isWindmill) ? 'bar' : 'wall'; }
       if (done[kind] || sp < (kind === 'ball' ? 1.5 : 2.5) || !ok(kind, now)) continue;
       done[kind] = true;
       var v = Math.min(1, 0.25 + sp / 14);
       if (kind === 'ball') { if (!clip('clack', 1.1 * v, 0.85 + Math.random() * 0.5)) tone(2400, 0, 0.05, 'square', 0.25 * v); }
+      else if (kind === 'tramp') { tone(170 + Math.random() * 30, 0, 0.32, 'sine', 0.7 * v, 520); tone(340, 0.02, 0.18, 'triangle', 0.25 * v, 900); }
       else if (kind === 'bar') xylo(XY[(Math.random() * XY.length) | 0], 0.7 * v);
       else if (kind === 'peg') bell(SCALE[(Math.random() * SCALE.length) | 0], 0, 0.32 * v, 0.35);
       else tone(150 + Math.random() * 40, 0, 0.1, 'triangle', 0.45 * v, 80);
