@@ -661,11 +661,12 @@ requestAnimationFrame(loop);
   // background music: taken over from the page's music player so it starts at the countdown
   var bgm = new Audio('/sounds/pinball-bgm.mp3'); bgm.loop = true; bgm.preload = 'auto';
   var VOL = 0.5, mOn = true, was = false, fade = null;
+  var BGM_RATE = 1.4 / 1.2; // song file is already 1.2x; this makes it 1.4x overall
   try { mOn = localStorage.getItem('xmasBgm') !== 'off'; } catch (e) {}
-  function startMusic() { clearInterval(fade); bgm.volume = VOL; bgm.playbackRate = speed; try { bgm.currentTime = 0; } catch (e) {} if (mOn) bgm.play().catch(function () {}); }
+  function startMusic() { clearInterval(fade); bgm.volume = VOL; bgm.playbackRate = speed * BGM_RATE; try { bgm.currentTime = 0; } catch (e) {} if (mOn) bgm.play().catch(function () {}); }
   setInterval(function () {
     var live = running && !!engine && marbles.length > 0;
-    bgm.playbackRate = speed;
+    bgm.playbackRate = speed * BGM_RATE;
     if (!live && was) { clearInterval(fade); fade = setInterval(function () {
       bgm.volume = Math.max(0, bgm.volume - 0.05); if (bgm.volume <= 0) { clearInterval(fade); bgm.pause(); bgm.volume = VOL; } }, 60); }
     was = live;
