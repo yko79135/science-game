@@ -757,7 +757,7 @@ function buildFrame() {
 var SKI = {IN: 3, FL: 2.2, SL: 1.4};
 function skiPlan() {
   var win = Math.random() < 0.5 ? 0 : 1, dw = rnd(0.62, 0.95), dl = clamp(dw - rnd(0.05, 0.2), 0.3, 0.9), d = [0, 0]; d[win] = dw; d[1 - win] = dl;
-  return {win: win, d: d, end: SKI.IN + SKI.FL + SKI.SL + 0.4};
+  return {win: win, d: d, end: SKI.IN + SKI.FL + SKI.SL + 0.7};
 }
 function skiWorld(hh) { var a = 0.55, L = W * 1.25; return {a: a, L: L, yT: L * Math.tan(a), hh: hh}; }
 function skiHill(w, x) { // landing hill y (world) for x >= L
@@ -777,44 +777,46 @@ function skier(x, y, ang, s, spr, armsUp) {
 }
 function skiFrame() {
   raf = requestAnimationFrame(skiFrame);
-  var t = (performance.now() - race.t0) / 1000 - 3, kp = race.kp, hh = H / 2;
+  var t = (performance.now() - race.t0) / 1000 - 3, kp = race.kp, hh = H / 2, w = skiWorld(hh), st = [];
   [0, 1].forEach(function (k) {
-    var w = skiWorld(hh), d = kp.d[k], D = W * (0.55 + 1.1 * d), lx = w.L + D, ly = skiHill(w, lx), tt = Math.max(0, t), X, Y, A, air = false;
+    var d = kp.d[k], D = W * (0.55 + 1.1 * d), lx = w.L + D, ly = skiHill(w, lx), tt = Math.max(0, t - k * 0.3), X, Y, A, air = false;
     if (tt < SKI.IN) { var q = tt / SKI.IN; X = w.L * q * q; Y = skiGround(w, X); A = w.a; }
     else if (tt < SKI.IN + SKI.FL) { var f = (tt - SKI.IN) / SKI.FL; X = w.L + D * f; Y = w.yT + (ly - w.yT) * Math.pow(f, 1.7) - Math.sin(f * Math.PI) * hh * 0.12; A = 0.05 + f * 0.3; air = true; }
     else { var e = Math.min(1, (tt - SKI.IN - SKI.FL) / SKI.SL), ex = lx + (1 - Math.pow(1 - e, 2)) * W * 0.35; X = ex; Y = skiHill(w, ex); A = Math.atan2(skiHill(w, ex + 5) - skiHill(w, ex - 5), 10); }
-    var camX = X - W * 0.38, camY = Y - hh * 0.55, top = k * hh;
-    g.save(); g.beginPath(); g.rect(0, top, W, hh); g.clip(); g.translate(0, top);
-    var sky = g.createLinearGradient(0, 0, 0, hh); sky.addColorStop(0, '#0a1a3d'); sky.addColorStop(1, '#3c5f98'); g.fillStyle = sky; g.fillRect(0, 0, W, hh);
-    for (var i = 0; i < 40; i++) { g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(((hsh(i, 6 + k) * W * 2 - camX * 0.1) % W + W) % W, hsh(i, 4) * hh * 0.7, 2, 0, 7); g.fill(); }
-    g.fillStyle = '#2a4a7c'; g.beginPath(); g.moveTo(0, hh); for (var m = 0; m <= 10; m++) { var mx = m * W / 8 - ((camX * 0.15) % (W / 8) + W / 8) % (W / 8); g.lineTo(mx, hh * (0.45 + 0.2 * hsh(m + Math.floor(camX * 0.15 / (W / 8)), 9))); } g.lineTo(W, hh); g.fill();
-    g.translate(-camX, -camY);
-    // ground: inrun (wooden ramp) then landing hill
-    var x0 = camX - 20, x1 = camX + W + 20;
-    g.fillStyle = '#e9f0fa'; g.beginPath(); g.moveTo(Math.max(x0, w.L), camY + hh + 50); for (var gx = Math.max(x0, w.L); gx <= x1; gx += W / 50) g.lineTo(gx, skiHill(w, gx)); g.lineTo(x1, camY + hh + 50); g.fill();
-    if (x0 < w.L) {
-      g.strokeStyle = '#5a3a1a'; g.lineWidth = U * 0.14; for (var px = Math.ceil(x0 / (W * 0.2)) * W * 0.2; px < Math.min(x1, w.L); px += W * 0.2) { g.beginPath(); g.moveTo(px, px * Math.tan(w.a) + U * 0.2); g.lineTo(px, camY + hh + 50); g.stroke(); }
-      g.strokeStyle = '#6b4220'; g.lineWidth = U * 0.25; g.beginPath(); g.moveTo(Math.max(0, x0), Math.max(0, x0) * Math.tan(w.a) + U * 0.15); g.lineTo(w.L, w.yT + U * 0.15); g.stroke();
-      g.strokeStyle = '#f7fbff'; g.lineWidth = U * 0.12; g.beginPath(); g.moveTo(Math.max(0, x0), Math.max(0, x0) * Math.tan(w.a)); g.lineTo(w.L, w.yT); g.stroke();
-    }
-    g.font = '900 ' + (U * 0.42) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
-    for (var mm = 80; mm <= 150; mm += 10) { var mxx = w.L + skiX(mm), myy = skiHill(w, mxx); if (mxx < x0 || mxx > x1) continue; g.strokeStyle = mm === 130 ? '#d23a4f' : '#8fa6c8'; g.lineWidth = 5; g.beginPath(); g.moveTo(mxx, myy); g.lineTo(mxx, myy + U * 0.45); g.stroke(); g.fillStyle = '#5a6f92'; g.fillText(mm + 'm', mxx, myy + U * 0.5); }
-    skier(X, Y, A, SLEDS[race.sled[k]], people[race.who[k]].spr, tt > SKI.IN + SKI.FL + 0.3 && k === kp.win);
-    if (!air && tt > 0 && tt < SKI.IN) { g.fillStyle = 'rgba(255,255,255,.8)'; for (var sp = 0; sp < 6; sp++) { var qq = (((t * 6 + sp / 6) % 1) + 1) % 1; g.beginPath(); g.arc(X - qq * U * 1.2, Y - qq * U * 0.3 - U * 0.05, U * 0.06 * (1 - qq), 0, 7); g.fill(); } }
-    var mtr = (80 + d * 60).toFixed(1) + 'm', dt = tt - SKI.IN - SKI.FL;
-    if (dt > 0) bubble(mtr + '!', lx, ly - U * 2.4, Math.min(dt / 2.2, 0.69), k === kp.win ? '#ffd166' : '#a8e6ff');
-    g.restore();
-    // per-lane HUD
-    g.fillStyle = k ? '#2f7fd0' : '#d23a4f'; g.beginPath(); if (g.roundRect) g.roundRect(W * 0.015, top + hh * 0.06, U * 4.2, U * 1.0, U * 0.5); else g.rect(W * 0.015, top + hh * 0.06, U * 4.2, U * 1.0); g.fill();
-    g.drawImage(people[race.who[k]].spr, W * 0.015 + U * 0.05, top + hh * 0.06 + U * 0.02, U * 0.96, U * 0.96);
-    g.fillStyle = '#fff'; g.font = '900 ' + (U * 0.48) + 'px system-ui,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(people[race.who[k]].name, W * 0.015 + U * 1.15, top + hh * 0.06 + U * 0.5);
-    var live = tt < SKI.IN ? Math.round(X / w.L * 92) + ' km/h' : dt > 0 ? mtr : '점프!';
-    g.textAlign = 'right'; g.font = '900 ' + (U * 0.75) + 'px system-ui,sans-serif'; g.lineWidth = U * 0.12; g.strokeStyle = '#0a1a3d'; g.strokeText(t > 0 ? live : '', W * 0.98, top + hh * 0.2); g.fillStyle = dt > 0 && k === kp.win ? '#ffd166' : '#fff'; g.fillText(t > 0 ? live : '', W * 0.98, top + hh * 0.14);
-    if (lastT < SKI.IN && t >= SKI.IN && k === 0) sfx('jump');
-    if (lastT < SKI.IN + SKI.FL && t >= SKI.IN + SKI.FL && k === 0) sfx('land');
+    st[k] = {X: X, Y: Y, A: A, air: air, tt: tt, lx: lx, ly: ly, d: d};
   });
-  g.fillStyle = '#0a1a3d'; g.fillRect(0, H / 2 - 3, W, 6);
+  var cx = (st[0].X + st[1].X) / 2, cy = (st[0].Y + st[1].Y) / 2, span = Math.max(Math.abs(st[0].X - st[1].X), Math.abs(st[0].Y - st[1].Y) * 1.6);
+  var z = Math.min(1.05, W * 0.55 / (span + W * 0.25));
+  var vx0 = cx - W * 0.45 / z, vx1 = cx + W * 0.55 / z, vy1 = cy + H * 0.35 / z;
+  var sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0a1a3d'); sky.addColorStop(1, '#3c5f98'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  for (var i = 0; i < 70; i++) { g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(((hsh(i, 6) * W * 2 - cx * 0.05) % W + W) % W, hsh(i, 4) * H * 0.6, 2, 0, 7); g.fill(); }
+  g.fillStyle = '#2a4a7c'; g.beginPath(); g.moveTo(0, H); for (var m = 0; m <= 10; m++) { var mx = m * W / 8 - ((cx * 0.12) % (W / 8) + W / 8) % (W / 8); g.lineTo(mx, H * (0.45 + 0.18 * hsh(m + Math.floor(cx * 0.12 / (W / 8)), 9))); } g.lineTo(W, H); g.fill();
+  g.save(); g.translate(W * 0.45, H * 0.65); g.scale(z, z); g.translate(-cx, -cy);
+  var x0 = vx0 - 20, x1 = vx1 + 20;
+  g.fillStyle = '#e9f0fa'; g.beginPath(); g.moveTo(Math.max(x0, w.L), vy1 + 50); for (var gx = Math.max(x0, w.L); gx <= x1; gx += (x1 - x0) / 60) g.lineTo(gx, skiHill(w, gx)); g.lineTo(x1, vy1 + 50); g.fill();
+  if (x0 < w.L) {
+    g.strokeStyle = '#5a3a1a'; g.lineWidth = U * 0.14; for (var px = Math.max(W * 0.2, Math.ceil(x0 / (W * 0.2)) * W * 0.2); px < Math.min(x1, w.L); px += W * 0.2) { g.beginPath(); g.moveTo(px, px * Math.tan(w.a) + U * 0.2); g.lineTo(px, vy1 + 50); g.stroke(); }
+    var rs = Math.max(-W, x0);
+    g.strokeStyle = '#6b4220'; g.lineWidth = U * 0.25; g.beginPath(); g.moveTo(rs, rs * Math.tan(w.a) + U * 0.15); g.lineTo(w.L, w.yT + U * 0.15); g.stroke();
+    g.strokeStyle = '#f7fbff'; g.lineWidth = U * 0.12; g.beginPath(); g.moveTo(rs, rs * Math.tan(w.a)); g.lineTo(w.L, w.yT); g.stroke();
+    if (x0 < 0) { g.fillStyle = '#d23a4f'; g.fillRect(-U * 0.1, -U * 1.6, U * 0.08, U * 1.6); g.fillRect(-U * 0.1, -U * 1.6, U * 0.8, U * 0.45); g.fillStyle = '#fff'; g.font = '900 ' + (U * 0.3) + 'px system-ui'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('START', -U * 0.05, -U * 1.38); }
+  }
+  g.font = '900 ' + (U * 0.42) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
+  for (var mm = 80; mm <= 150; mm += 10) { var mxx = w.L + skiX(mm), myy = skiHill(w, mxx); if (mxx < x0 || mxx > x1) continue; g.strokeStyle = mm === 130 ? '#d23a4f' : '#8fa6c8'; g.lineWidth = 5; g.beginPath(); g.moveTo(mxx, myy); g.lineTo(mxx, myy + U * 0.45); g.stroke(); g.fillStyle = '#5a6f92'; g.fillText(mm + 'm', mxx, myy + U * 0.5); }
+  var vals = ['', ''];
+  [1, 0].forEach(function (k) {
+    var o = st[k], s = SLEDS[race.sled[k]], spr = people[race.who[k]].spr, dt = o.tt - SKI.IN - SKI.FL, mtr = (80 + o.d * 60).toFixed(1) + 'm';
+    if (dt > 0) { g.strokeStyle = k ? '#2f7fd0' : '#d23a4f'; g.lineWidth = 5; g.beginPath(); g.moveTo(o.lx, o.ly); g.lineTo(o.lx, o.ly - U * 1.5); g.stroke(); g.fillStyle = k ? '#2f7fd0' : '#d23a4f'; g.fillRect(o.lx, o.ly - U * 1.5, U * 0.65, U * 0.45); g.drawImage(spr, o.lx + U * 0.1, o.ly - U * 1.52, U * 0.48, U * 0.48); }
+    skier(o.X, o.Y, o.A, s, spr, dt > 0.3 && k === kp.win);
+    if (!o.air && o.tt > 0 && o.tt < SKI.IN) { g.fillStyle = 'rgba(255,255,255,.8)'; for (var sp = 0; sp < 6; sp++) { var qq = (((t * 6 + sp / 6 + k * 0.5) % 1) + 1) % 1; g.beginPath(); g.arc(o.X - qq * U * 1.2, o.Y - qq * U * 0.3 - U * 0.05, U * 0.06 * (1 - qq), 0, 7); g.fill(); } }
+    vals[k] = t <= 0 ? '' : o.tt < SKI.IN ? Math.round(o.X / w.L * 92) + 'km/h' : dt > 0 ? mtr : '점프!';
+  });
+  [0, 1].forEach(function (k) { var o = st[k], dt = o.tt - SKI.IN - SKI.FL; if (dt > 0) bubble((80 + o.d * 60).toFixed(1) + 'm!', o.lx, o.ly - U * (2.0 + k * 0.9), Math.min(dt / 2.2, 0.69), k === kp.win ? '#ffd166' : '#a8e6ff'); });
+  g.restore();
+  if (lastT < SKI.IN && t >= SKI.IN) sfx('jump');
+  if (lastT < SKI.IN + SKI.FL + 0.3 && t >= SKI.IN + SKI.FL + 0.3) sfx('land');
   [[-3, 'beep'], [-2, 'beep'], [-1, 'beep'], [0, 'go']].forEach(function (s) { if (lastT < s[0] && t >= s[0]) sfx(s[1]); });
+  board(vals, '');
   countdown(t);
   if (lastT < kp.end + 0.8 && t >= kp.end + 0.8 && !fired.end) { fired.end = 1; showEnd(); }
   lastT = t;
