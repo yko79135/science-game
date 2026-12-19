@@ -251,12 +251,12 @@
   }
 
   /* skits: each runs for SK ms, alternating direction; everything comes from tau = ms into the skit */
-  var SK = 7600, SKITS = 6;
-  function skitAt(t) { if (t < T_WALK) return null; var k = Math.floor((t - T_WALK) / SK); return {k: k, tau: t - T_WALK - k * SK, type: k % SKITS, dir: k % 2 ? -1 : 1}; }
+  var SK = 8600, SKITS = 6;
+  function skitAt(t, back) { if (t < T_WALK) return null; var k = Math.floor((t - T_WALK) / SK) - (back || 0); if (k < 0) return null; return {k: k, tau: t - T_WALK - k * SK, type: k % SKITS, dir: k % 2 ? -1 : 1}; }
   function fid(k, j) { return (k * 5 + j * 9 + 3) % N; }
   /* returns {act, fx, ev}; ev = [[absolute ms, sound]] */
-  function skit(t) {
-    var s = skitAt(t); if (!s) return null;
+  function skit(t, back) {
+    var s = skitAt(t, back); if (!s) return null;
     var yg = H * 0.955, m = U * 1.5, v = W / 6.2 / 1000, d = s.dir, tau = s.tau, k = s.k, base = T_WALK + k * SK;
     var X = function (p) { return d > 0 ? -m + p : W + m - p; };
     var act = [], fx = [], ev = [];
@@ -303,8 +303,8 @@
     act.sort(function (a, b) { return (a.x - b.x) * d; });
     return {act: act, fx: fx, ev: ev, yg: yg};
   }
-  function drawSkit(t) {
-    var s = skit(t); if (!s) return;
+  function drawSkit(t, back) {
+    var s = skit(t, back); if (!s) return;
     s.fx.forEach(function (f) { if (f[0] === 'sled') drawSled(f[1], f[2], f[3], f[4], s.yg); });
     s.act.forEach(function (a) { drawChar(a, s.yg); });
     s.fx.forEach(function (f) {
@@ -419,8 +419,8 @@
     titleEl = el('div', 'xtitle');
     smallEl = el('div', 'xsmall', '기쁨교회 크리스마스 파티');
     var l1 = el('span', 'xline'), l2 = el('span', 'xline'); letters = [];
-    ['Christmas', 'Battle'].forEach(function (w, wi) { for (var i = 0; i < w.length; i++) { var s = el('span', 'xl', w[i]); (wi ? l2 : l1).appendChild(s); letters.push(s); } });
-    subEl = el('div', 'xsub', '✦ THE CHRISTMAS GIFT PARTY ✦');
+    ['Christmas', 'Party'].forEach(function (w, wi) { for (var i = 0; i < w.length; i++) { var s = el('span', 'xl', w[i]); (wi ? l2 : l1).appendChild(s); letters.push(s); } });
+    subEl = el('div', 'xsub', '✦ MERRY CHRISTMAS 2026 ✦');
     goEl = el('button', 'xgo', '파티 시작 ▶');
     goEl.onclick = function (e) { e.stopPropagation(); finish(); };
     titleEl.append(smallEl, l1, l2, subEl, goEl);
@@ -480,7 +480,7 @@
     cx.clearRect(0, 0, W, H);
     drawSnow(t, false);
     drawFireworks(t);
-    if (t >= 0) { drawIntroFaces(t); drawSideRain(t); drawSkit(t); }
+    if (t >= 0) { drawIntroFaces(t); drawSideRain(t); drawSkit(t, 1); drawSkit(t); }
     drawSnow(t, true);
     smallEl.style.opacity = clamp((t - (T_TITLE - 300)) / 500, 0, 1);
     for (var k = 0; k < letters.length; k++) {
@@ -502,7 +502,7 @@
     for (var i = Math.max(0, lastFw(b) - 2); i <= lastFw(b); i++) { var f = fw(i), k = i < 3 ? 1 : 0.45; list.push([f.L, 'whistle', k], [f.L + RISE, 'boom', k]); }
     for (i = 0; i < N; i++) list.push([INTRO_FW[i < 9 ? 0 : i < 18 ? 1 : 2].L + RISE + 40 + (i % 9) * 25, 'pop', 0.8]);
     list.push([T_TITLE + 300, 'sparkle', 1]);
-    [skit(b), skit(b - SK)].forEach(function (s) { if (s) list = list.concat(s.ev); });
+    [skit(b), skit(b, 1)].forEach(function (s) { if (s) list = list.concat(s.ev); });
     var n0 = ac.currentTime;
     list.forEach(function (x) { if (x[0] > a && x[0] <= b) SFX[x[1]](n0, x[2] || 1); });
   }
