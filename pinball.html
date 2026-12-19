@@ -527,7 +527,7 @@ function burst(hue, wide) {
 }
 
 // ---------- layout ----------
-let scale = 1, viewH = 1300, dpr = 1, GUT = 0; // GUT: side strips for crazy mode
+let scale = 1, viewH = 1300, dpr = 1, GUT = 0; // GUT: side strips for special deluxe mode
 function resize() {
   dpr = window.devicePixelRatio || 1;
   const mobile = innerWidth <= 760;
@@ -903,7 +903,7 @@ requestAnimationFrame(loop);
 })();
 </script>
 <script>
-/* 🤪 크레이지 모드: five elves walk up and down the side strips and use their powers on the balls.
+/* ✨ 스페셜 디럭스 모드: five helpers walk up and down the side strips and use their powers on the balls.
    Elves can hit any ball, their own included, so the draw stays fair. Toggle: sidebar button or the start screen; saved in localStorage xmasCrazy. */
 (function () {
   var ROSTER = [
@@ -1145,12 +1145,8 @@ requestAnimationFrame(loop);
     ctx.fillStyle = '#c8333a'; ctx.beginPath(); ctx.moveTo(-20, -86);
     for (var c = -20; c <= 20; c += 8) { ctx.lineTo(c + 4, -76); ctx.lineTo(c + 8, -86); }
     ctx.closePath(); ctx.fill();
-    // head, hat
+    // head
     face(0, -116, e.name);
-    var tipX = f * -32 + Math.sin(e.walk * 0.05) * 4;
-    ctx.fillStyle = e.hat; ctx.beginPath(); ctx.moveTo(-26, -138); ctx.quadraticCurveTo(-6, -192, tipX, -182); ctx.quadraticCurveTo(10, -172, 26, -138); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, -140, 29, 7, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#f6d77b'; ctx.beginPath(); ctx.arc(tipX, -182, 6, 0, 7); ctx.fill();
     ctx.restore();
     // name tag
     ctx.font = '800 18px Pretendard, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
@@ -1251,10 +1247,10 @@ requestAnimationFrame(loop);
   startBtn.style.cssText = 'position:absolute;left:50%;top:calc(50% - 96px);transform:translate(-50%,-50%);font-size:20px;padding:12px 26px;border-radius:14px;z-index:5;box-shadow:0 0 24px rgba(224,70,75,.6)';
   function apply() {
     GUT = on ? G : 0;
-    sideBtn.textContent = on ? '🤪 크레이지 모드 켜짐' : '😇 크레이지 모드 꺼짐';
+    sideBtn.textContent = on ? '✨ 스페셜 디럭스 모드 켜짐' : '스페셜 디럭스 모드 꺼짐';
     sideBtn.className = on ? 'red' : '';
-    startBtn.textContent = on ? '🤪 크레이지 모드 켜짐 (끄기)' : '🤪 크레이지 모드로 하기';
-    banner.textContent = on ? '🤪 CRAZY MODE · 엘프 방해꾼 출동! 🎄' : bannerText;
+    startBtn.textContent = on ? '✨ 스페셜 디럭스 모드 켜짐 (끄기)' : '✨ 스페셜 디럭스 모드로 하기';
+    banner.textContent = on ? '✨ SPECIAL DELUXE MODE · 방해꾼 출동! 🎄' : bannerText;
     if (!on) { shots = []; fx = []; parts = []; cv.style.transform = ''; }
     try { localStorage.setItem('xmasCrazy', on ? 'on' : 'off'); } catch (e) {}
     resize();
