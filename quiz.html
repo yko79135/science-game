@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>퀴즈 · Christmas Party</title>
+<style>
+@font-face{font-family:"XiTitle";src:url(/intro-title.woff2) format("woff2");font-weight:900;font-display:swap}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 0,#1d3f75,#071230 70%);color:#fff8e6;font-family:system-ui,"Malgun Gothic",sans-serif}
+button{font:inherit;cursor:pointer}
+.top{position:fixed;top:1.5vh;right:1.2vw;display:flex;gap:.6vw;z-index:5}
+.top a,.top button{color:#fff;background:#0006;border:1px solid #fff6;border-radius:999px;padding:.8vh 1.2vw;font-size:clamp(12px,1.8vh,22px);text-decoration:none}
+main{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;padding:4vh 5vw}
+h1{margin:0;font-family:"XiTitle",Georgia,serif;font-size:clamp(26px,5vh,70px);background:linear-gradient(180deg,#fff8d6,#f7d77a 45%,#d49b2a 70%,#fff0b3);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 6px #000a)}
+.no{font-size:clamp(16px,3vh,40px);color:#ffd166;font-weight:900}
+.q{font-size:clamp(26px,6.5vh,92px);font-weight:900;text-align:center;line-height:1.3;text-shadow:0 4px 10px #0008;max-width:90vw;word-break:keep-all}
+.ch{display:grid;grid-template-columns:1fr 1fr;gap:2vh 2vw;width:min(92vw,170vh)}
+.ch div{display:flex;align-items:center;gap:1.5vw;padding:2vh 2vw;border-radius:2vh;background:#ffffff14;border:4px solid #ffffff30;font-size:clamp(20px,5vh,72px);font-weight:900;transition:all .4s;word-break:keep-all}
+.ch div b{flex:none;width:1.6em;height:1.6em;border-radius:50%;display:grid;place-items:center;font-size:.8em}
+.ch div:nth-child(1) b{background:#d62d45}.ch div:nth-child(2) b{background:#2f7fd0}.ch div:nth-child(3) b{background:#2f9e5a}.ch div:nth-child(4) b{background:#e0a21c}
+.ch.rv div{opacity:.25;transform:scale(.96)}.ch.rv div.ok{opacity:1;transform:scale(1.05);border-color:#ffd166;background:#ffd16633;box-shadow:0 0 4vh #ffd16688}
+.bar{width:min(80vw,150vh);height:2vh;border-radius:999px;background:#ffffff1a;overflow:hidden}.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7ee8a5,#ffd166,#ff6b7a);transform-origin:left}
+.sec{font-size:clamp(18px,4vh,56px);font-weight:900;color:#ffd166;min-height:1.2em}
+.btns{display:flex;gap:2vw}
+.btns button{font-size:clamp(16px,3.4vh,46px);font-weight:900;padding:1.2vh 3vw;border-radius:999px;border:3px solid #ffe7a6;color:#fff;background:linear-gradient(#d62d45,#8d1426);box-shadow:0 .6vh 0 #5a0c18}
+.btns button.g{background:#ffffff1c;border-color:#fff8;box-shadow:none}
+.exp{font-size:clamp(14px,2.6vh,36px);color:#e8dcc0;min-height:1.3em;text-align:center}
+</style>
+<body>
+<div class="top"><button id="sndBtn">🔊</button><a href="/" id="backLink">← 룰렛</a></div>
+<main>
+  <h1>Christmas Quiz</h1>
+  <div class="no" id="no"></div>
+  <div class="q" id="q"></div>
+  <div class="ch" id="ch"></div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="sec" id="sec"></div>
+  <div class="exp" id="exp"></div>
+  <div class="btns"><button id="rv">정답 공개</button><button class="g" id="nx">다음 문제 ▶</button></div>
+</main>
+<script>
+(function () {
+// Each question: [question, [4 choices], index of the answer, short note]. Replace or add questions here.
+var QS = [
+  ['예수님이 태어나신 마을은?', ['나사렛', '베들레헴', '예루살렘', '가버나움'], 1, '누가복음 2:4-7'],
+  ['예수님이 자라신 마을은?', ['나사렛', '여리고', '베들레헴', '가나'], 0, '누가복음 2:39-40'],
+  ['마리아가 아기 예수님을 처음 뉘인 곳은?', ['침대', '바구니', '구유', '배'], 2, '누가복음 2:7'],
+  ['동방박사들이 드린 예물이 아닌 것은?', ['황금', '유향', '몰약', '은'], 3, '마태복음 2:11'],
+  ['동방박사들을 예수님께 인도한 것은?', ['천사', '별', '목자', '구름기둥'], 1, '마태복음 2:9'],
+  ['천사가 예수님 탄생 소식을 들판에서 처음 전한 사람들은?', ['어부들', '제사장들', '목자들', '군인들'], 2, '누가복음 2:8-11'],
+  ['마리아에게 예수님 잉태 소식을 전한 천사의 이름은?', ['미가엘', '가브리엘', '라파엘', '우리엘'], 1, '누가복음 1:26-31'],
+  ['예수님을 찾으려고 베들레헴의 두 살 아래 아이들을 죽이게 한 왕은?', ['다윗', '솔로몬', '헤롯', '바로'], 2, '마태복음 2:16'],
+  ['"임마누엘"의 뜻은?', ['평화의 왕', '하나님이 우리와 함께 계시다', '구원자', '빛의 아들'], 1, '마태복음 1:23'],
+  ['요셉이 아기 예수님과 마리아를 데리고 피신한 나라는?', ['애굽(이집트)', '바벨론', '로마', '앗수르'], 0, '마태복음 2:13-14'],
+  ['호적 명령을 내려 요셉과 마리아가 베들레헴에 가게 한 로마 황제는?', ['네로', '가이사 아구스도', '디베료', '율리우스'], 1, '누가복음 2:1'],
+  ['성전에서 아기 예수님을 안고 하나님을 찬양한 의로운 사람은?', ['시므온', '니고데모', '사가랴', '삭개오'], 0, '누가복음 2:25-28'],
+  ['세례 요한의 어머니이자 마리아의 친척은?', ['한나', '엘리사벳', '룻', '마르다'], 1, '누가복음 1:36'],
+  ['천사의 말을 믿지 않아 아들이 태어날 때까지 말을 못하게 된 사람은?', ['요셉', '사가랴', '시므온', '아론'], 1, '누가복음 1:20'],
+  ['천사들의 찬양: "지극히 높은 곳에서는 하나님께 ○○이요"', ['감사', '영광', '찬양', '평화'], 1, '누가복음 2:14'],
+  ['이사야 9:6, "그 이름은 기묘자라, 모사라 … ○○의 왕이라"', ['평강', '영광', '사랑', '정의'], 0, '이사야 9:6'],
+  ['"베들레헴 에브라다야"로 메시아 탄생지를 예언한 선지자는?', ['요나', '미가', '말라기', '아모스'], 1, '미가 5:2'],
+  ['요셉의 직업은?', ['어부', '목수', '세리', '목자'], 1, '마태복음 13:55'],
+  ['마태복음 1장 예수님 족보에 맨 처음 나오는 사람은?', ['아담', '노아', '아브라함', '다윗'], 2, '마태복음 1:1-2'],
+  ['"예수"라는 이름을 지은 이유는? "자기 백성을 ○에서 구원할 자"', ['죄', '적', '어둠', '가난'], 0, '마태복음 1:21'],
+  ['크리스마스 전 4주 동안 예수님 오심을 기다리는 기간은?', ['사순절', '대림절', '부활절', '오순절'], 1, '대림절(강림절)'],
+  ['캐럴 "고요한 밤 거룩한 밤"이 처음 만들어진 나라는?', ['영국', '미국', '오스트리아', '이탈리아'], 2, '1818년 오스트리아 오베른도르프'],
+  ['크리스마스 꽃으로 불리는 빨간 잎의 포인세티아 원산지는?', ['멕시코', '네덜란드', '일본', '이집트'], 0, '멕시코'],
+  ['Christmas의 "Christ"(그리스도)의 뜻은?', ['기름 부음 받은 자', '왕의 아들', '빛', '목자'], 0, '히브리어 "메시아"와 같은 뜻']
+];
+var $ = function (id) { return document.getElementById(id); }, LIM = 15;
+var used = []; try { used = JSON.parse(localStorage.getItem('xmasQuizUsed') || '[]'); } catch (e) {}
+var cur = -1, t0 = 0, raf = 0, revealed = false, lastSec = -1;
+var soundOn = true; try { soundOn = localStorage.getItem('xmasRaceSnd') !== 'off'; } catch (e) {}
+var AC = null; function A() { if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} return AC; }
+function tone(f, d, v, type) { if (!soundOn || !A()) return; var o = AC.createOscillator(), g = AC.createGain(), n = AC.currentTime; o.type = type || 'square'; o.frequency.value = f; g.gain.setValueAtTime(v || 0.08, n); g.gain.exponentialRampToValueAtTime(0.001, n + d); o.connect(g); g.connect(AC.destination); o.start(n); o.stop(n + d); }
+function ding() { [784, 988, 1319].forEach(function (f, i) { setTimeout(function () { tone(f, 0.35, 0.1, 'triangle'); }, i * 110); }); }
+$('sndBtn').textContent = soundOn ? '🔊' : '🔇';
+$('sndBtn').onclick = function () { soundOn = !soundOn; try { localStorage.setItem('xmasRaceSnd', soundOn ? 'on' : 'off'); } catch (e) {} $('sndBtn').textContent = soundOn ? '🔊' : '🔇'; };
+function next() {
+  var pool = QS.map(function (_, i) { return i; }).filter(function (i) { return used.indexOf(i) < 0; });
+  if (!pool.length) { used = []; pool = QS.map(function (_, i) { return i; }); }
+  cur = pool[Math.floor(Math.random() * pool.length)]; used.push(cur);
+  try { localStorage.setItem('xmasQuizUsed', JSON.stringify(used)); } catch (e) {}
+  var q = QS[cur]; revealed = false; lastSec = -1;
+  $('no').textContent = 'Q. ' + used.length + ' / ' + QS.length;
+  $('q').textContent = q[0]; $('exp').textContent = '';
+  $('ch').className = 'ch'; $('ch').innerHTML = '';
+  q[1].forEach(function (c, i) { var d = document.createElement('div'); d.innerHTML = '<b>' + (i + 1) + '</b><span></span>'; d.lastChild.textContent = c; if (i === q[2]) d.className = 'ok'; $('ch').appendChild(d); });
+  $('rv').style.display = ''; t0 = performance.now(); cancelAnimationFrame(raf); tick();
+}
+function tick() {
+  var e = (performance.now() - t0) / 1000, left = Math.max(0, LIM - e), s = Math.ceil(left);
+  $('bar').style.transform = 'scaleX(' + (left / LIM) + ')';
+  if (!revealed) $('sec').textContent = left > 0 ? s + '초' : '시간 끝! 정답은?';
+  if (s !== lastSec) { lastSec = s; if (!revealed && s > 0 && s <= 5) tone(880, 0.08, 0.06); if (!revealed && s === 0) tone(330, 0.5, 0.1, 'sawtooth'); }
+  if (left > 0 && !revealed) raf = requestAnimationFrame(tick);
+}
+function reveal() {
+  if (revealed) return; revealed = true; cancelAnimationFrame(raf);
+  $('ch').className = 'ch rv'; $('sec').textContent = '정답: ' + (QS[cur][2] + 1) + '번 ' + QS[cur][1][QS[cur][2]]; $('exp').textContent = QS[cur][3]; $('rv').style.display = 'none'; ding();
+}
+$('rv').onclick = reveal; $('nx').onclick = next;
+addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); revealed ? next() : reveal(); } });
+next();
+window.__quiz = {count: QS.length, reveal: reveal, next: next};
+})();
+(function () { if (window.parent === window) return; var bl = document.getElementById('backLink'); function bye(e) { if (e) e.preventDefault(); window.parent.postMessage('xmasRaceClose', '*'); } bl.onclick = bye; document.addEventListener('keydown', function (e) { if (e.key === 'Escape') bye(); }); })();
+</script>
+</body>
+</html>

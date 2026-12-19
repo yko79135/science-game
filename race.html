@@ -190,7 +190,7 @@ function renderSetup() {
   });
   $('goBtn').disabled = pick[0] == null || pick[1] == null;
 }
-var GAMES = [{id: 'sled', icon: '🛷', name: '썰매 레이스'}, {id: 'camel', icon: '🐪', name: '낙타 경주'}, {id: 'deer', icon: '🦌', name: '순록 경주'}, {id: 'kart', icon: '🏎️', name: '카레이싱'}, {id: 'fence', icon: '🤺', name: '크리스마스 펜싱'}, {id: 'snow', icon: '☃️', name: '눈싸움'}];
+var GAMES = [{id: 'sled', icon: '🛷', name: '썰매 레이스'}, {id: 'fence', icon: '🤺', name: '크리스마스 펜싱'}, {id: 'snow', icon: '☃️', name: '눈싸움'}];
 var gameSel = 'random';
 
 /* ---------- sound ---------- */
@@ -501,8 +501,9 @@ function fencer(x, y, s, spr, dir, pose, t, hitP) {
   g.restore();
   g.restore();
   var hs = u * 1.05;
-  g.save(); g.translate(dir * lg * u * 0.25, -u * 1.08 - hs * 0.4); if (hitP > 0) { g.rotate(Math.sin(hitP * 30) * 0.3 * (1 - hitP)); }
-  g.drawImage(spr, -hs / 2, -hs / 2, hs, hs); g.restore();
+  var la = lg * 0.25, hr = u * 1.08 + hs * 0.4; // head follows the leaning torso
+  g.save(); g.translate(Math.sin(la) * hr, -Math.cos(la) * hr); g.rotate(la); if (hitP > 0) { g.rotate(Math.sin(hitP * 30) * 0.3 * (1 - hitP)); }
+  g.scale(dir, 1); g.drawImage(spr, -hs / 2, -hs / 2, hs, hs); g.restore();
   g.restore();
 }
 function fenceFrame() {
