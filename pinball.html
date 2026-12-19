@@ -14,7 +14,7 @@
   canvas{display:block}
   #banner{position:absolute;top:10px;left:0;right:0;text-align:center;font-weight:800;font-size:clamp(16px,2.4vw,26px);color:#f6d77b;text-shadow:0 2px 8px #000;pointer-events:none}
   #countdown{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:160px;font-weight:900;color:#fff;text-shadow:0 0 30px #e0464b;pointer-events:none}
-  aside{width:270px;display:flex;flex-direction:column;gap:10px;min-height:0}
+  aside{flex:1 1 300px;max-width:440px;min-width:260px;display:flex;flex-direction:column;gap:10px;min-height:0}
   aside h2{font-size:22px;color:#f6d77b;display:flex;justify-content:space-between;align-items:baseline}
   aside h2 small{font-size:14px;color:#cfe3d4;font-weight:500}
   #rank{list-style:none;flex:1;overflow-y:auto;background:rgba(255,255,255,.04);border:1px solid rgba(217,180,90,.35);border-radius:12px;padding:8px}
@@ -42,6 +42,15 @@
   #winList{list-style:none;margin:16px 0 20px}
   #winList li{font-size:34px;font-weight:900;margin:8px 0;color:#fff;text-shadow:0 0 18px rgba(246,215,123,.7)}
   #winList li span{font-size:20px;color:#f6d77b;margin-right:10px}
+  @media (min-width:1100px) and (min-aspect-ratio:4/3){
+    #app{padding:8px;gap:12px}
+    aside h2{font-size:28px}
+    aside h2 small{font-size:18px}
+    #rank li{font-size:22px;padding:7px 10px}
+    #rank li.win{font-size:26px}
+    #rank li .dot{width:22px;height:22px}
+    button{font-size:17px;padding:13px 10px}
+  }
   @media (max-width:760px){
     html,body{overflow:auto}
     #app{flex-direction:column;height:auto;align-items:center}
@@ -535,12 +544,14 @@ let scale = 1, viewH = 1300, dpr = 1, GUT = 0; // GUT: side strips for special d
 function resize() {
   dpr = window.devicePixelRatio || 1;
   const mobile = innerWidth <= 760;
-  const availW = mobile ? innerWidth - 24 : innerWidth - 270 - 40;
-  const availH = mobile ? innerHeight * 0.72 : innerHeight - 28;
+  const wide = !mobile && innerWidth >= 1100 && innerWidth / innerHeight >= 4 / 3;
+  const availW = mobile ? innerWidth - 24 : innerWidth - 300 - (wide ? 32 : 40);
+  const availH = mobile ? innerHeight * 0.72 : innerHeight - (wide ? 20 : 28);
+  const VIEW = wide ? 720 : 950;
   let cw, ch;
   const TW = W + 2 * GUT;
   if (camMode === 'all') { ch = availH; cw = Math.min(availW, ch * TW / H * 1.0); ch = cw * H / TW; }
-  else { ch = availH; cw = Math.min(availW, ch * TW / (GUT ? DELUXE_VIEW : 950)); }
+  else { ch = availH; cw = Math.min(availW, ch * TW / (GUT ? DELUXE_VIEW : VIEW)); }
   cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
   scale = cw / (W + 2 * GUT); viewH = ch / scale;
