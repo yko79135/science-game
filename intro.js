@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var N = 26;
-  var ORN = ['🎅', '🦌', '⛄', '🎄', '🎁', '🔔', '⭐', '🍪', '🧦', '🕯️', '❄️', '🍬', '🎀'];
+  var ORN = ['⛪', '⭐', '⛄', '🎄', '🎁', '🔔', '👼', '🍪', '🧦', '🕯️', '❄️', '🍬', '🎀'];
   var ORN_COL = ['#d7263d', '#1f9d55', '#e0a21c', '#2b6cb0', '#c05621', '#805ad5'];
   var T_TITLE = 3300, T_SIDE = 3700, T_WALK = 5000, T_AMB = 5600, T_SUB = 4700, T_GO = 5100;
   var root, bg, cv, cx, titleEl, smallEl, subEl, goEl, tapEl, skipEl, lockEl, letters = [];
@@ -178,11 +178,12 @@
 
   /* ---------- little characters with face heads ---------- */
   var COST = {
-    santa: {body: '#c8102e', trim: '#fff', leg: '#c8102e', boot: '#222', arm: '#c8102e', belt: true},
-    elf: {body: '#1e8f4e', trim: '#f2c94c', leg: '#e23b3b', boot: '#7a3e10', arm: '#1e8f4e', stripe: true},
-    deer: {body: '#8b5a2b', trim: '#e7c9a0', leg: '#6b4220', boot: '#2b1a0c', arm: '#8b5a2b', antlers: true},
+    red: {body: '#c8102e', trim: '#fff', leg: '#2b3a55', boot: '#222', arm: '#c8102e', scarf: '#f2f2f2'},
+    green: {body: '#1e8f4e', trim: '#f2c94c', leg: '#3a5f9e', boot: '#7a3e10', arm: '#1e8f4e', scarf: '#d7263d'},
+    sheep: {body: '#f4f1ea', trim: '#fff', leg: '#3a3a3a', boot: '#222', arm: '#f4f1ea', wool: true},
     sweater: {body: '#1d3f7a', trim: '#fff', leg: '#3a5f9e', boot: '#3b2a1a', arm: '#1d3f7a', flakes: true},
     snow: {snowman: true},
+    deer: {body: '#8b5a2b', trim: '#e8d2b0', leg: '#6b4220', boot: '#3b2a1a', arm: '#8b5a2b', antlers: true},
     gold: {body: '#b8860b', trim: '#fff2c0', leg: '#4a3520', boot: '#222', arm: '#b8860b', belt: true}
   };
   function limb(x0, y0, ang, len, w, col, end, endR) {
@@ -209,11 +210,14 @@
       headY = -u * 1.14 - u * 0.46;
     } else {
       var hip = -u * 0.4, L = u * 0.38, lw = u * 0.15, sh = hip - u * 0.6;
-      limb(-u * 0.12, hip, sw * 0.55, L, lw, c.leg, c.boot, u * 0.1);
-      limb(u * 0.12, hip, -sw * 0.55, L, lw, c.leg, c.boot, u * 0.1);
+      var cs = a.walk ? Math.cos(ph) : 0;
+      limb(-u * 0.12, hip, sw * 0.5, L * (1 - 0.28 * Math.max(0, cs)), lw, c.leg, c.boot, u * 0.1);
+      limb(u * 0.12, hip, -sw * 0.5, L * (1 - 0.28 * Math.max(0, -cs)), lw, c.leg, c.boot, u * 0.1);
       limb(-u * 0.27, sh + u * 0.12, a.armsFwd ? Math.PI / 2 - 0.2 : -sw * 0.6, u * 0.36, u * 0.13, c.arm, '#f1c7a4', u * 0.075);
       cx.fillStyle = c.body; rrect(-u * 0.32, sh, u * 0.64, hip - sh + u * 0.04, u * 0.16);
       if (c.belt) { cx.fillStyle = c.trim; cx.fillRect(-u * 0.04, sh + u * 0.05, u * 0.08, u * 0.3); cx.fillStyle = '#1a1a1a'; cx.fillRect(-u * 0.32, hip - u * 0.2, u * 0.64, u * 0.1); cx.fillStyle = '#f2c94c'; cx.fillRect(-u * 0.07, hip - u * 0.21, u * 0.14, u * 0.12); }
+      if (c.scarf) { cx.fillStyle = c.scarf; cx.fillRect(-u * 0.3, sh, u * 0.6, u * 0.1); cx.fillRect(u * 0.05, sh, u * 0.1, u * 0.3); }
+      if (c.wool) { cx.fillStyle = '#ffffff'; for (var wz = 0; wz < 7; wz++) { cx.beginPath(); cx.arc(-u * 0.27 + (wz % 4) * u * 0.18, sh + u * 0.1 + Math.floor(wz / 4) * u * 0.3, u * 0.11, 0, 7); cx.fill(); } }
       if (c.stripe) { cx.fillStyle = c.trim; cx.fillRect(-u * 0.32, hip - u * 0.16, u * 0.64, u * 0.07); for (var z = -2; z <= 2; z++) { cx.beginPath(); cx.moveTo(z * u * 0.13 - u * 0.06, sh + u * 0.02); cx.lineTo(z * u * 0.13 + u * 0.06, sh + u * 0.02); cx.lineTo(z * u * 0.13, sh + u * 0.14); cx.fill(); } }
       if (c.antlers) { cx.fillStyle = c.trim; cx.beginPath(); cx.ellipse(0, (sh + hip) / 2 + u * 0.03, u * 0.18, u * 0.2, 0, 0, 7); cx.fill(); }
       if (c.flakes) { cx.fillStyle = c.trim; cx.fillRect(-u * 0.32, sh + u * 0.2, u * 0.64, u * 0.05); cx.font = (u * 0.16) + 'px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('❄', -u * 0.15, sh + u * 0.36); cx.fillText('❄', u * 0.15, sh + u * 0.36); }
@@ -260,30 +264,30 @@
     var yg = H * 0.955, m = U * 1.5, v = W / 6.2 / 1000, d = s.dir, tau = s.tau, k = s.k, base = T_WALK + k * SK;
     var X = function (p) { return d > 0 ? -m + p : W + m - p; };
     var act = [], fx = [], ev = [];
-    var walkA = function (p, face, cost, o) { var a = {x: X(p), face: face, cost: cost, dir: d, phase: p / (U * 0.32), walk: true}; for (var q in (o || {})) a[q] = o[q]; return a; };
-    if (s.type === 0) { // Santa delivering a present with an elf who waves
+    var walkA = function (p, face, cost, o) { var a = {x: X(p), face: face, cost: cost, dir: d, phase: p / (U * 0.14), walk: true}; for (var q in (o || {})) a[q] = o[q]; return a; };
+    if (s.type === 0) { // carrying a present, with a friend who waves
       var p = v * tau, wave = Math.abs(X(p - U * 1.3) - W / 2) < U * 2;
-      act.push(walkA(p, fid(k, 0), 'santa', {carry: 'gift', armsFwd: true}));
-      act.push(walkA(p - U * 1.3, fid(k, 1), 'elf', {armUp: wave}));
+      act.push(walkA(p, fid(k, 0), 'red', {carry: 'gift', armsFwd: true}));
+      act.push(walkA(p - U * 1.3, fid(k, 1), 'green', {armUp: wave}));
     } else if (s.type === 1) { // snowball fight
       var gap = U * 2.8, ts = (W * 0.42 + m) / v, th = ts + 650, pA, pB;
       pB = tau < ts ? v * tau : tau < ts + 900 ? v * ts : v * (tau - 900);
       pA = tau < th ? v * tau + gap : v * th + gap + 2.3 * v * (tau - th);
       var hitA = tau > th && tau < th + 500;
-      act.push(walkA(pA, fid(k, 0), 'elf', {hop: tau > th ? Math.abs(Math.sin((tau - th) / 90)) * U * 0.25 : 0, headRot: hitA ? Math.sin((tau - th) / 40) * 0.4 : 0, squash: hitA ? 0.14 * (1 - (tau - th) / 500) : 0}));
+      act.push(walkA(pA, fid(k, 0), 'green', {hop: tau > th ? Math.abs(Math.sin((tau - th) / 90)) * U * 0.25 : 0, headRot: hitA ? Math.sin((tau - th) / 40) * 0.4 : 0, squash: hitA ? 0.14 * (1 - (tau - th) / 500) : 0}));
       act.push(walkA(pB, fid(k, 1), 'sweater', {walk: !(tau > ts && tau < ts + 900), armUp: tau > ts && tau < ts + 250}));
       ev.push([base + ts + 200, 'throwS'], [base + th, 'hit']);
       if (tau > ts + 200 && tau < th) fx.push(['ball', (tau - ts - 200) / (th - ts - 200), X(v * ts) + d * U * 0.3, yg - U * 1.3, X(v * th + gap), yg - U * 1.5]);
       if (tau > th) fx.push(['pop', '퍽!', X(v * th + gap), yg - U * 2.0, (tau - th) / 800, '#ffffff']);
     } else if (s.type === 2) { // high five in the middle
       var tm = (W / 2 + m - U * 0.45) / v, stop = tau > tm && tau < tm + 800, pp = v * Math.min(tau, tm) + v * Math.max(0, tau - tm - 800);
-      act.push({x: -m + pp, face: fid(k, 0), cost: 'santa', dir: 1, phase: pp / (U * 0.32), walk: !stop, armUp: stop});
-      act.push({x: W + m - pp, face: fid(k, 1), cost: 'deer', dir: -1, phase: pp / (U * 0.32), walk: !stop, armUp: stop});
+      act.push({x: -m + pp, face: fid(k, 0), cost: 'red', dir: 1, phase: pp / (U * 0.14), walk: !stop, armUp: stop});
+      act.push({x: W + m - pp, face: fid(k, 1), cost: 'sheep', dir: -1, phase: pp / (U * 0.14), walk: !stop, armUp: stop});
       ev.push([base + tm + 180, 'clap']);
       if (tau > tm + 150) fx.push(['pop', '짝!', W / 2, yg - U * 2.3, (tau - tm - 150) / 900]);
-    } else if (s.type === 3) { // reindeer pulls a sled
-      var ps = v * 1.7 * tau;
-      act.push(walkA(ps, fid(k, 0), 'deer', {phase: ps / (U * 0.22), armsFwd: true}));
+    } else if (s.type === 3) { // a friend pulls another on a sled
+      var ps = v * 1.25 * tau;
+      act.push(walkA(ps, fid(k, 0), 'deer', {phase: ps / (U * 0.1)}));
       fx.push(['sled', X(ps - U * 1.7), fid(k, 1), d, X(ps) - d * U * 0.15]);
       for (var q = 0; q < 5; q++) ev.push([base + q * 1500, 'bells']);
     } else if (s.type === 4) { // two friends stop and dance
@@ -296,7 +300,7 @@
       for (var hb = 0; hb < 12; hb++) ev.push([base + tsd + hb * 230, 'hop']);
     } else { // conga line
       var pc = v * 0.9 * tau;
-      ['snow', 'santa', 'elf', 'sweater'].forEach(function (c, j) {
+      ['snow', 'red', 'green', 'sheep'].forEach(function (c, j) {
         act.push(walkA(pc - j * U * 1.0, fid(k, j), c, {hop: Math.abs(Math.sin(tau / 200 + j * 0.8)) * U * 0.15, armsFwd: j > 0, armUp: j === 0}));
       });
     }
