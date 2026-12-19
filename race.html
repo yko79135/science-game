@@ -857,9 +857,18 @@ function preselect() {
   }
   preselect(); renderSetup();
 })();
+window.__facesReload = async function (pw) { await tryPw(pw); $('lock').style.display = 'none'; if ($('setup').style.display !== 'none') renderSetup(); };
 window.__race = {plan: plan, start: function (a, b) { pick = [a, b]; startRace(); }, seek: function (sec) { race.t0 = performance.now() - (sec + 3) * 1000; }};
 })();
 (function () { if (window.parent === window) return; var bl = document.getElementById('backLink'); function bye(e) { if (e) e.preventDefault(); try { bgmStop(); } catch (x) {} window.parent.postMessage('xmasRaceClose', '*'); } bl.onclick = bye; document.addEventListener('keydown', function (e) { if (e.key === 'Escape') bye(); }); })();
+
+(function () { // reload faces when they get unlocked elsewhere (shift.js fires 'xmasfaces'; other documents get a storage event)
+  var busy = false;
+  async function again() { if (busy) return; var pw = null; try { pw = localStorage.getItem('xmasPw'); } catch (e) {} if (!pw) return; busy = true; try { await window.__facesReload(pw); } catch (e) {} busy = false; }
+  window.addEventListener('xmasfaces', again);
+  window.addEventListener('storage', function (e) { if (e.key === 'xmasPw') again(); });
+  try { if (window.parent !== window) window.parent.addEventListener('xmasfaces', again); } catch (e) {}
+})();
 </script>
 </body>
 </html>

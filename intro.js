@@ -546,6 +546,13 @@
     if (autoStart) start();
     if (saved && !sprites) { try { await tryFaces(saved); } catch (e) {} }
   }
+  async function facesChanged() { // shift.js fires 'xmasfaces' when someone unlocks; other tabs/iframes get a storage event
+    var pw = null; try { pw = localStorage.getItem('xmasPw'); } catch (e) {}
+    if (!pw) return;
+    try { await tryFaces(pw); if (lockEl) lockEl.remove(); } catch (e) {}
+  }
+  window.addEventListener('xmasfaces', facesChanged);
+  window.addEventListener('storage', function (e) { if (e.key === 'xmasPw') facesChanged(); });
   window.__xmasIntro = {open: open, seek: function (t) { seekT = t; if (t >= 0 && state === 'wait') state = 'play'; render(t); }, finish: finish};
 
   function addButton() {
