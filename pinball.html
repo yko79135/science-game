@@ -907,8 +907,8 @@ requestAnimationFrame(loop);
    Elves can hit any ball, their own included, so the draw stays fair. Toggle: sidebar button or the start screen; saved in localStorage xmasCrazy. */
 (function () {
   var ROSTER = [
-    {name: '이승현', power: 'bomb',   shout: '💣 메리 폭탄!',   side: -1, hat: '#c8333a', prop: '💣'},
-    {name: '김도헌', power: 'fire',   shout: '🎆 축포 발사!',   side: 1,  hat: '#c8333a', prop: '🎆'},
+    {name: '이승현', power: 'bomb',   shout: '🎊 꽃가루 팡!',   side: -1, hat: '#c8333a', prop: '🎊'},
+    {name: '김도헌', power: 'fire',   shout: '🎆 불꽃놀이!',   side: 1,  hat: '#c8333a', prop: '🎆'},
     {name: '고영찬', power: 'vortex', shout: '🌀 회오리 소환!', side: -1, hat: '#2f8a57', prop: '🌀'},
     {name: '고영준', power: 'levit',  shout: '✨ 둥실둥실~',    side: 1,  hat: '#2f8a57', prop: '🪄'},
     {name: '강성민', power: 'gift',   shout: '🎁 포장 완료!',   side: -1, hat: '#c8333a', prop: '🎁'}
@@ -983,25 +983,30 @@ requestAnimationFrame(loop);
       Body.setVelocity(m, {x: m.velocity.x * 0.3 + ux * out * k, y: -up * (0.5 + k)});
     });
   }
-  function boom(big) {
+  // a party-popper "pop" (with a bell) or a firework crackle; nothing that sounds like an explosion
+  function pop(popper) {
     var s = S(); if (!s || !s.isOn()) return;
-    var c = s.ac(), t = c.currentTime, len = big ? 0.9 : 0.5;
-    var b = c.createBuffer(1, c.sampleRate * len, c.sampleRate), d = b.getChannelData(0);
-    for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, big ? 2 : 4);
-    var src = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain();
-    src.buffer = b; lp.type = 'lowpass'; lp.frequency.setValueAtTime(big ? 1800 : 5000, t); lp.frequency.exponentialRampToValueAtTime(big ? 120 : 600, t + len);
-    g.gain.value = big ? 1.4 : 0.6; src.connect(lp); lp.connect(g); g.connect(s.master()); src.start(t);
-    if (big) s.tone(90, 0, 0.6, 'sine', 0.7, 40);
+    var c = s.ac(), n = popper ? 1 : 9;
+    for (var k = 0; k < n; k++) {
+      var t = c.currentTime + (popper ? 0 : k * 0.035 + Math.random() * 0.03), len = popper ? 0.12 : 0.03;
+      var b = c.createBuffer(1, Math.ceil(c.sampleRate * len), c.sampleRate), d = b.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+      var src = c.createBufferSource(), hp = c.createBiquadFilter(), g = c.createGain();
+      src.buffer = b; hp.type = 'highpass'; hp.frequency.value = popper ? 900 : 2500; g.gain.value = popper ? 0.9 : 0.35;
+      src.connect(hp); hp.connect(g); g.connect(s.master()); src.start(t);
+    }
+    if (popper) { s.bell(1568, 0.04, 0.3, 0.5); s.jingle(0.05, 0.6); }
+    else s.bell(2093, 0.02, 0.15, 0.6);
   }
 
   function impact(sh) {
     var e = sh.e, s = S();
     if (sh.k === 'bomb') {
-      blast(sh.x, sh.y, 190, 11, 13, e); shake = 14; boom(true);
-      burst(sh.x, sh.y, 60, ['#ffdd55', '#ff8a2b', '#e0464b', '#fff'], 14, 50, 9);
-      fx.push({k: 'ring', x: sh.x, y: sh.y, life: 26, max: 26, R: 190, c: '255,190,80'});
+      blast(sh.x, sh.y, 190, 11, 13, e); shake = 6; pop(true);
+      burst(sh.x, sh.y, 90, ['#e0464b', '#f6d77b', '#3ddc84', '#7fd3ff', '#ff8fd8', '#fff'], 13, 60, 8);
+      fx.push({k: 'ring', x: sh.x, y: sh.y, life: 26, max: 26, R: 190, c: '255,230,150'});
     } else if (sh.k === 'rocket') {
-      blast(sh.x, sh.y, 125, 8, 8, e); shake = Math.max(shake, 5); boom(false);
+      blast(sh.x, sh.y, 125, 8, 8, e); pop(false);
       var hue = Math.floor(rnd(0, 360));
       burst(sh.x, sh.y, 46, ['hsl(' + hue + ',95%,65%)', 'hsl(' + ((hue + 60) % 360) + ',95%,70%)', '#fff'], 9, 60, 6);
       fx.push({k: 'ring', x: sh.x, y: sh.y, life: 20, max: 20, R: 125, c: '255,255,255'});
@@ -1023,7 +1028,7 @@ requestAnimationFrame(loop);
 
   function step2() {
     if (!on || !engine) return;
-    var top = camY + 245, bot = camY + viewH - 30;
+    var top = camY + 200, bot = camY + viewH - 30;
     elves.forEach(function (e) {
       var y0 = e.y;
       if (e.cast > 0) e.cast--;
@@ -1032,7 +1037,7 @@ requestAnimationFrame(loop);
       else {
         if (--e.re <= 0) {
           var t = pickTarget(e);
-          e.ty = t ? t.position.y + rnd(-60, 60) : rnd(top, bot); e.re = rnd(50, 130);
+          e.ty = (t && Math.random() < 0.5) ? t.position.y + rnd(-60, 60) : rnd(top, bot); e.re = rnd(60, 160);
         }
         e.y += clamp(e.ty - e.y, -5.5, 5.5);
         if (started && !winShown && tick > 100 && marbles.length && --e.cd <= 0) {
@@ -1043,17 +1048,13 @@ requestAnimationFrame(loop);
       }
       e.walk += Math.abs(e.y - y0);
     });
-    [-1, 1].forEach(function (sd) { // keep elves on the same side from standing on each other
-      var g = elves.filter(function (e) { return e.side === sd; }).sort(function (a, b) { return a.y - b.y; });
-      for (var it = 0; it < 3; it++) for (var i = 1; i < g.length; i++) if (g[i].y - g[i - 1].y < 260) { var push = (260 - (g[i].y - g[i - 1].y)) / 2; g[i].y += push; g[i - 1].y -= push; }
-      g.forEach(function (e) { var b = e.y; e.y = clamp(e.y, top, bot); e.walk += Math.abs(e.y - b); });
-    });
+    elves.forEach(function (e) { var b = e.y; e.y = clamp(e.y, top, bot); e.walk += Math.abs(e.y - b); });
     for (var i = shots.length - 1; i >= 0; i--) {
       var sh = shots[i]; sh.t++; if (sh.t < 0) continue;
       if (sh.m) { if (live(sh.m)) { sh.tx = sh.m.position.x; sh.ty = sh.m.position.y; } }
       var u = Math.min(1, sh.t / sh.T);
       sh.x = sh.x0 + (sh.tx - sh.x0) * u; sh.y = sh.y0 + (sh.ty - sh.y0) * u - (sh.arc || 0) * 4 * u * (1 - u);
-      if (sh.k === 'rocket' || sh.k === 'beam') parts.push({x: sh.x, y: sh.y, vx: rnd(-1, 1), vy: rnd(-1, 1), life: 18, max: 18, c: sh.k === 'beam' ? '#fff6a8' : '#ffb347', s: 5});
+      if (sh.k === 'rocket' || sh.k === 'beam') parts.push({x: sh.x, y: sh.y, vx: rnd(-1, 1), vy: rnd(-1, 1), life: 18, max: 18, c: sh.k === 'beam' ? '#fff6a8' : ['#ffe27a', '#ffb347', '#fff'][(Math.random() * 3) | 0], s: 4});
       if (u >= 1) { shots.splice(i, 1); impact(sh); }
     }
     for (var j = fx.length - 1; j >= 0; j--) {
@@ -1144,9 +1145,7 @@ requestAnimationFrame(loop);
     ctx.fillStyle = '#c8333a'; ctx.beginPath(); ctx.moveTo(-20, -86);
     for (var c = -20; c <= 20; c += 8) { ctx.lineTo(c + 4, -76); ctx.lineTo(c + 8, -86); }
     ctx.closePath(); ctx.fill();
-    // ears, head, hat
-    ctx.fillStyle = '#f3cfa8';
-    [-1, 1].forEach(function (s) { ctx.beginPath(); ctx.moveTo(s * 22, -120); ctx.lineTo(s * 42, -134); ctx.lineTo(s * 24, -104); ctx.closePath(); ctx.fill(); });
+    // head, hat
     face(0, -116, e.name);
     var tipX = f * -32 + Math.sin(e.walk * 0.05) * 4;
     ctx.fillStyle = e.hat; ctx.beginPath(); ctx.moveTo(-26, -138); ctx.quadraticCurveTo(-6, -192, tipX, -182); ctx.quadraticCurveTo(10, -172, 26, -138); ctx.closePath(); ctx.fill();
@@ -1226,8 +1225,12 @@ requestAnimationFrame(loop);
     });
     shots.forEach(function (sh) {
       if (sh.t < 0) return;
-      if (sh.k === 'bomb') emoji('💣', sh.x, sh.y, 40, sh.t * 0.25);
-      else if (sh.k === 'rocket') emoji('🚀', sh.x, sh.y, 30, Math.atan2(sh.ty - sh.y0, sh.tx - sh.x0) + Math.PI / 4);
+      if (sh.k === 'bomb') emoji('🎊', sh.x, sh.y, 40, sh.t * 0.25);
+      else if (sh.k === 'rocket') {
+        var gl = ctx.createRadialGradient(sh.x, sh.y, 1, sh.x, sh.y, 16);
+        gl.addColorStop(0, '#fff'); gl.addColorStop(0.4, 'rgba(255,220,120,.9)'); gl.addColorStop(1, 'rgba(255,160,60,0)');
+        ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(sh.x, sh.y, 16, 0, 7); ctx.fill();
+      }
       else if (sh.k === 'orb') { emoji('🌀', sh.x, sh.y, 40, sh.t * 0.4); }
       else if (sh.k === 'beam') { ctx.strokeStyle = 'rgba(255,246,168,.85)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(sh.x0, sh.y0); ctx.lineTo(sh.x, sh.y); ctx.stroke(); emoji('✨', sh.x, sh.y, 30); }
       else if (sh.k === 'box') emoji('🎁', sh.x, sh.y, 44, sh.t * 0.3);
