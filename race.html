@@ -190,7 +190,7 @@ function renderSetup() {
   });
   $('goBtn').disabled = pick[0] == null || pick[1] == null;
 }
-var GAMES = [{id: 'sled', icon: '🛷', name: '썰매 레이스'}, {id: 'fence', icon: '🤺', name: '크리스마스 펜싱'}, {id: 'snow', icon: '☃️', name: '눈싸움'}];
+var GAMES = [{id: 'sled', icon: '🛷', name: '썰매 레이스'}, {id: 'fence', icon: '🤺', name: '크리스마스 펜싱'}, {id: 'snow', icon: '☃️', name: '눈싸움'}, {id: 'skate', icon: '⛸️', name: '스케이트 레이스'}, {id: 'build', icon: '⛄', name: '눈사람 만들기'}, {id: 'ski', icon: '🎿', name: '스키 점프'}];
 var gameSel = 'random';
 
 /* ---------- sound ---------- */
@@ -223,6 +223,7 @@ var LABEL = {
   sled: {boost: '부스트!', jump: '점프!', spin: '미끄덩~', hit: '눈덩이 퍽!', deer: '순풍 질주!'},
   camel: {boost: '물 마시고 부스트!', jump: '모래언덕 점프!', spin: '데굴데굴~', hit: '눈덩이 퍽!', deer: '전력 질주!'},
   deer: {boost: '당근 먹고 부스트!', jump: '눈더미 점프!', spin: '빙판 미끄덩~', hit: '눈덩이 퍽!', deer: '전력 질주!'},
+  skate: {boost: '쭉쭉 부스트!', jump: '트리플 점프!', spin: '빙글빙글 스핀~', hit: '꽈당!', deer: '전력 질주!'},
   kart: {boost: '니트로!', jump: '점프대!', spin: '빙판 스핀!', hit: '선물상자 쾅!', deer: '터보!'}
 };
 var EV = {boost: {name: '부스트!', col: '#ffd166', snd: 'boost'}, jump: {name: '점프!', col: '#7ee8a5', snd: 'jump'}, spin: {name: '미끄덩~', col: '#ff9db0', snd: 'spin'}, hit: {name: '눈덩이 퍽!', col: '#ffffff', snd: 'hit'}, deer: {name: '전력 질주!', col: '#ffb36b', snd: 'deer'}};
@@ -377,9 +378,10 @@ function frame() {
       if (e.kind === 'hit' && d < 0.35) { var q = d / 0.35; g.fillStyle = '#fff'; g.beginPath(); g.arc(x + U * 3 * (1 - q) - U * 0.1, y - U * 1.6 - Math.sin(Math.PI * q) * U * 0.6, U * 0.16, 0, 7); g.fill(); }
       bubble(LABEL[race.game][e.kind], x, y - U * 2.6, d / 1.6, EV[e.kind].col);
     });
-    spray(x, y, t, i);
+    if (race.game !== 'skate') spray(x, y, t, i);
     if (t > rc.T) { o.armsUp = i === race.plan.win; }
     if (race.game === 'sled') drawRider(g, x, y - hop, U, s, people[race.who[i]].spr, o);
+    else if (race.game === 'skate') drawSkater(x, y - hop, s, people[race.who[i]].spr, o, t);
     else if (race.game === 'kart') drawKart(x, y - hop, s, people[race.who[i]].spr, o, t);
     else if (race.game === 'deer') drawReindeer(x, y - hop, s, people[race.who[i]].spr, o, t, hop > 0);
     else drawCamel(x, y - hop, s, people[race.who[i]].spr, o, t, hop > 0);
@@ -626,6 +628,171 @@ function snowFrame() {
   if (lastT < sp.end + 0.6 && t >= sp.end + 0.6 && !fired.end) { fired.end = 1; showEnd(); }
   lastT = t;
 }
+/* ---------- shared winter stage + scoreboard ---------- */
+function stage(t, gy) {
+  var sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0a1a3d'); sky.addColorStop(1, '#3c5f98'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  for (var i = 0; i < 80; i++) { g.fillStyle = 'rgba(255,255,255,.6)'; var sy = (hsh(i, 4) * H + t * 40 * (0.5 + hsh(i, 5))) % H; g.beginPath(); g.arc(hsh(i, 6) * W, sy, 2, 0, 7); g.fill(); }
+  if (gy) { g.fillStyle = '#e9f0fa'; g.fillRect(0, gy, W, H - gy); }
+}
+function board(vals, label) {
+  var fs = U * 0.48;
+  [0, 1].forEach(function (k) {
+    var bx = k ? W * 0.58 : W * 0.04, bw = W * 0.38;
+    g.fillStyle = k ? '#2f7fd0' : '#d23a4f'; g.beginPath(); if (g.roundRect) g.roundRect(bx, H * 0.05, bw, U * 1.3, U * 0.3); else g.rect(bx, H * 0.05, bw, U * 1.3); g.fill();
+    g.drawImage(people[race.who[k]].spr, bx + U * 0.1, H * 0.05 + U * 0.05, U * 1.2, U * 1.2);
+    g.fillStyle = '#fff'; g.font = '900 ' + fs + 'px system-ui,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(people[race.who[k]].name, bx + U * 1.45, H * 0.05 + U * 0.65);
+    g.textAlign = 'right'; g.font = '900 ' + (U * 0.52) + 'px system-ui,sans-serif'; g.fillText(vals[k], bx + bw - U * 0.3, H * 0.05 + U * 0.68);
+  });
+  if (label) { g.fillStyle = '#ffd166'; g.font = '900 ' + (U * 0.5) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, W / 2, label.bottom ? H * 0.965 : H * 0.05 + U * 2.0); }
+}
+
+/* ---------- 스케이트: a skater for the race engine ---------- */
+function drawSkater(x, y, s, spr, o, t) {
+  var u = U, ph = t * 7, a = Math.sin(ph);
+  g.save(); g.translate(x, y); if (o.rot) g.rotate(o.rot);
+  g.lineCap = 'round';
+  // legs: one pushes back, the other glides
+  [[a, 1], [-a, 0]].forEach(function (L) {
+    var back = Math.max(0, L[0]), fx = -back * u * 0.55 + (1 - back) * u * 0.1, fy = -back * u * 0.12;
+    g.strokeStyle = '#2b3a55'; g.lineWidth = u * 0.15; g.beginPath(); g.moveTo(0, -u * 0.85); g.lineTo(fx * 0.5 + u * 0.08, -u * 0.45 + fy * 0.5); g.lineTo(fx, -u * 0.08 + fy); g.stroke();
+    g.fillStyle = '#222'; g.fillRect(fx - u * 0.12, -u * 0.12 + fy, u * 0.3, u * 0.08);
+    g.strokeStyle = '#cfd8e6'; g.lineWidth = u * 0.04; g.beginPath(); g.moveTo(fx - u * 0.18, -u * 0.01 + fy); g.lineTo(fx + u * 0.24, -u * 0.01 + fy); g.stroke();
+  });
+  // body leaning forward
+  g.save(); g.translate(0, -u * 0.85); g.rotate(0.45);
+  g.fillStyle = s.coat; g.beginPath(); if (g.roundRect) g.roundRect(-u * 0.24, -u * 0.62, u * 0.48, u * 0.66, u * 0.16); else g.rect(-u * 0.24, -u * 0.62, u * 0.48, u * 0.66); g.fill();
+  g.strokeStyle = s.coat; g.lineWidth = u * 0.12; g.beginPath(); g.moveTo(0, -u * 0.5);
+  if (o.armsUp) g.lineTo(u * 0.25, -u * 1.0); else g.lineTo(-u * 0.45 - a * u * 0.15, -u * 0.15); g.stroke();
+  // scarf flying behind
+  g.strokeStyle = s.body; g.lineWidth = u * 0.12; g.beginPath(); g.moveTo(0, -u * 0.58); g.quadraticCurveTo(-u * 0.4, -u * 0.62 + Math.sin(t * 12) * u * 0.08, -u * 0.75, -u * 0.5 + Math.sin(t * 12 + 1) * u * 0.12); g.stroke();
+  var hs = u * 1.15, sq = o.squash || 0;
+  g.save(); g.translate(u * 0.05, -u * 0.62 - hs * 0.38); g.rotate(-0.45 + (o.wobble || 0)); g.scale(1 + sq, 1 - sq); g.drawImage(spr, -hs / 2, -hs / 2, hs, hs); g.restore();
+  g.restore();
+  // ice sparkles
+  g.fillStyle = 'rgba(220,240,255,.9)'; for (var k = 0; k < 5; k++) { var q = (((t * 5 + k * 0.23) % 1) + 1) % 1; g.fillRect(-u * 0.6 - q * u * 1.4, -u * 0.03 - q * u * 0.1, u * 0.06 * (1 - q), u * 0.06 * (1 - q)); }
+  g.restore();
+}
+
+/* ---------- 눈사람 만들기: 3 balls (the head is the player's face) + hat & scarf; first to finish wins ---------- */
+function buildPlan() {
+  var win = Math.random() < 0.5 ? 0 : 1, P = [[], []];
+  [0, 1].forEach(function (k) {
+    var F = k === win ? 11 : 11 + rnd(0.5, 1.4), w = [rnd(1, 1.6), rnd(1, 1.6), rnd(1, 1.6), rnd(0.8, 1.2)], sum = w[0] + w[1] + w[2] + w[3], t = 0;
+    var fall = k !== win && Math.random() < 0.6;
+    if (fall) F -= 2.2;
+    for (var j = 0; j < 4; j++) { t += w[j] / sum * F; P[k].push({at: t, kind: 'add', part: j}); if (fall && j === 2) { P[k].push({at: t + 0.9, kind: 'fall', part: 2}); t += 2.2; P[k].push({at: t, kind: 'add', part: 2}); fall = false; } }
+  });
+  var end = Math.max(P[0][P[0].length - 1].at, P[1][P[1].length - 1].at);
+  return {win: win, P: P, end: end, done: [P[0][P[0].length - 1].at, P[1][P[1].length - 1].at]};
+}
+function drawSnowman(x, gy, s, spr, n, grow, fallP, t, cheer) {
+  var r = [U * 1.05, U * 0.8, U * 0.68], y = gy, cy = [];
+  for (var j = 0; j < 3; j++) { cy[j] = y - r[j] * 0.9; y = cy[j] - r[j] * 0.75; }
+  for (j = 0; j < Math.min(3, n + (grow > 0 ? 1 : 0)); j++) {
+    var sc = j === n ? grow : 1, ox = 0, oy = 0, rot = 0;
+    if (j === 2 && fallP > 0) { ox = fallP * U * 2.2; oy = Math.min(1, fallP * 1.4) * (gy - U * 0.7 - cy[2]); rot = fallP * 4; }
+    if (j === n) { ox = (1 - sc) * -U * 2.5; }
+    g.save(); g.translate(x + ox, cy[j] + oy + (j === n ? r[j] * (1 - sc) * 0.9 : 0)); g.rotate(rot); g.scale(sc, sc);
+    if (j < 2) {
+      g.fillStyle = '#ffffff'; g.strokeStyle = '#c3d3ea'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, r[j], 0, 7); g.fill(); g.stroke();
+      g.fillStyle = '#2a2a2a'; for (var b = 0; b < 2; b++) { g.beginPath(); g.arc(0, -r[j] * 0.3 + b * r[j] * 0.45, U * 0.08, 0, 7); g.fill(); }
+    } else {
+      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, r[j] * 1.05, 0, 7); g.fill();
+      var hs = r[j] * 2.0; g.drawImage(spr, -hs / 2, -hs / 2, hs, hs);
+    }
+    g.restore();
+  }
+  if (n >= 4) { // hat, scarf, stick arms
+    g.strokeStyle = '#6b4220'; g.lineWidth = U * 0.08; g.lineCap = 'round';
+    var wave = cheer ? Math.sin(t * 10) * 0.3 : 0;
+    g.beginPath(); g.moveTo(x - r[1] * 0.9, cy[1]); g.lineTo(x - r[1] * 1.8, cy[1] - U * (0.6 + wave)); g.moveTo(x + r[1] * 0.9, cy[1]); g.lineTo(x + r[1] * 1.8, cy[1] - U * (0.6 - wave)); g.stroke();
+    g.fillStyle = s.body; g.fillRect(x - r[1] * 0.75, cy[1] - r[1] * 0.95, r[1] * 1.5, U * 0.22); g.fillRect(x + r[1] * 0.25, cy[1] - r[1] * 0.85, U * 0.22, U * 0.7);
+    g.fillStyle = '#1b1b1b'; var hy = cy[2] - r[2] * 0.95; g.fillRect(x - r[2] * 0.95, hy - U * 0.05, r[2] * 1.9, U * 0.14); g.fillRect(x - r[2] * 0.6, hy - U * 0.75, r[2] * 1.2, U * 0.72);
+    g.fillStyle = s.body; g.fillRect(x - r[2] * 0.6, hy - U * 0.22, r[2] * 1.2, U * 0.14);
+  }
+}
+function buildFrame() {
+  raf = requestAnimationFrame(buildFrame);
+  var t = (performance.now() - race.t0) / 1000 - 3, bp = race.bp, gy = H * 0.86;
+  stage(t, H * 0.72); pine(W * 0.04, H * 0.74, U * 2.2); pine(W * 0.96, H * 0.74, U * 2.4); churchSmall(W * 0.5, H * 0.72, U * 2.2);
+  var xs = [W * 0.27, W * 0.73], cnt = [0, 0];
+  [0, 1].forEach(function (k) {
+    var n = 0, grow = 0, fallP = 0, lastAdd = 0;
+    bp.P[k].forEach(function (e) {
+      if (e.kind === 'add') { if (t >= e.at) { n = e.part + 1; lastAdd = e.at; } else if (t > e.at - 1.0 && e.part === n) grow = (t - (e.at - 1.0)) / 1.0; }
+      if (e.kind === 'fall') { if (t >= e.at && t < e.at + 1.2) { fallP = (t - e.at) / 1.2; } if (t >= e.at + 1.2) { n = Math.min(n, 2); } }
+      if (lastT < e.at && t >= e.at) sfx(e.kind === 'fall' ? 'hit' : e.part === 3 ? 'boost' : 'land');
+    });
+    if (t >= 0 && n < 4 && grow === 0 && fallP === 0) grow = 0.05;
+    var cheer = t >= bp.done[k] && k === bp.win;
+    drawSnowman(xs[k], gy, SLEDS[race.sled[k]], people[race.who[k]].spr, n, t >= 0 ? grow : 0, fallP, t, cheer);
+    bp.P[k].forEach(function (e) { var d = t - e.at; if (d > 0 && d < 1.3) bubble(e.kind === 'fall' ? '와르르!' : ['굴려굴려!', '영차!', '얼굴 완성!', '완성!'][e.part], xs[k] + (k ? -1 : 1) * U * 2.6, H * 0.55, d / 1.3, e.kind === 'fall' ? '#ff9db0' : e.part === 3 ? '#7ee8a5' : '#ffd166'); });
+    cnt[k] = n;
+    g.fillStyle = k ? '#2f7fd0' : '#d23a4f'; g.font = '900 ' + (U * 0.5) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    var nm = people[race.who[k]].name, tw = g.measureText(nm).width + U * 0.6; g.beginPath(); if (g.roundRect) g.roundRect(xs[k] - tw / 2, gy + U * 0.05, tw, U * 0.7, U * 0.35); else g.rect(xs[k] - tw / 2, gy + U * 0.05, tw, U * 0.7); g.fill();
+    g.fillStyle = '#fff'; g.fillText(nm, xs[k], gy + U * 0.42);
+  });
+  [[-3, 'beep'], [-2, 'beep'], [-1, 'beep'], [0, 'go']].forEach(function (s) { if (lastT < s[0] && t >= s[0]) sfx(s[1]); });
+  board([cnt[0] + '/4', cnt[1] + '/4'], '');
+  countdown(t);
+  if (lastT < bp.end + 0.8 && t >= bp.end + 0.8 && !fired.end) { fired.end = 1; showEnd(); }
+  lastT = t;
+}
+
+/* ---------- 스키 점프: one jump each, longer jump wins ---------- */
+function skiPlan() {
+  var win = Math.random() < 0.5 ? 0 : 1, dw = rnd(0.62, 0.95), dl = clamp(dw - rnd(0.05, 0.22), 0.25, 0.9), first = Math.random() < 0.5 ? 0 : 1;
+  var d = [0, 0]; d[win] = dw; d[1 - win] = dl;
+  return {win: win, d: d, order: [first, 1 - first], J: 5.6, end: 11.2};
+}
+function hillY(x) { var a = W * 0.24, b = W * 0.98, q = clamp((x - a) / (b - a), 0, 1), sm = q * q * (3 - 2 * q); return H * 0.6 + sm * H * 0.32; }
+function skier(x, y, ang, s, spr, armsUp) {
+  var u = U * 1.05;
+  g.save(); g.translate(x, y); g.rotate(ang);
+  g.strokeStyle = s.body; g.lineWidth = u * 0.09; g.lineCap = 'round'; g.beginPath(); g.moveTo(-u * 0.75, 0); g.lineTo(u * 0.85, 0); g.lineTo(u * 0.95, -u * 0.1); g.stroke();
+  g.strokeStyle = '#2b3a55'; g.lineWidth = u * 0.15; g.beginPath(); g.moveTo(0, -u * 0.05); g.lineTo(u * 0.12, -u * 0.4); g.lineTo(0, -u * 0.75); g.stroke();
+  g.fillStyle = s.coat; g.save(); g.translate(0, -u * 0.75); g.rotate(0.5); g.beginPath(); if (g.roundRect) g.roundRect(-u * 0.22, -u * 0.55, u * 0.44, u * 0.6, u * 0.14); else g.rect(-u * 0.22, -u * 0.55, u * 0.44, u * 0.6); g.fill();
+  g.strokeStyle = s.coat; g.lineWidth = u * 0.11; g.beginPath(); g.moveTo(0, -u * 0.45); if (armsUp) g.lineTo(u * 0.2, -u * 1.0); else g.lineTo(-u * 0.4, -u * 0.1); g.stroke();
+  var hs = u * 1.1; g.translate(u * 0.02, -u * 0.55 - hs * 0.36); g.rotate(-0.5 - ang); g.drawImage(spr, -hs / 2, -hs / 2, hs, hs);
+  g.restore(); g.restore();
+}
+function skiFrame() {
+  raf = requestAnimationFrame(skiFrame);
+  var t = (performance.now() - race.t0) / 1000 - 3, kp = race.kp;
+  stage(t, 0);
+  // far mountains
+  g.fillStyle = '#2a4a7c'; g.beginPath(); g.moveTo(0, H * 0.6); for (var k = 0; k <= 8; k++) g.lineTo(k * W / 8, H * (0.42 + 0.12 * hsh(k, 9))); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  // landing hill
+  g.fillStyle = '#e9f0fa'; g.beginPath(); g.moveTo(W * 0.2, H); for (var x = W * 0.2; x <= W; x += W / 60) g.lineTo(x, hillY(x)); g.lineTo(W, H); g.fill();
+  // distance markers (meters = 80 + d*60)
+  g.font = '900 ' + (U * 0.38) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
+  [90, 100, 110, 120, 130].forEach(function (m) { var dx = (m - 80) / 60, mx = W * 0.4 + dx * W * 0.55, my = hillY(mx); g.strokeStyle = m === 120 ? '#d23a4f' : '#8fa6c8'; g.lineWidth = 4; g.beginPath(); g.moveTo(mx, my); g.lineTo(mx, my + U * 0.4); g.stroke(); g.fillStyle = '#5a6f92'; g.fillText(m + 'm', mx, my + U * 0.45); });
+  // ramp
+  var r0 = [W * 0.035, H * 0.36], r1 = [W * 0.22, H * 0.53];
+  g.strokeStyle = '#6b4220'; g.lineWidth = U * 0.25; g.beginPath(); g.moveTo(r0[0], r0[1] + U * 0.2); g.lineTo(r1[0], r1[1] + U * 0.2); g.stroke();
+  g.strokeStyle = '#f7fbff'; g.lineWidth = U * 0.12; g.beginPath(); g.moveTo(r0[0], r0[1]); g.lineTo(r1[0], r1[1]); g.stroke();
+  g.fillStyle = '#5a3a1a'; for (var p = 0.15; p < 1; p += 0.28) g.fillRect(r0[0] + (r1[0] - r0[0]) * p - U * 0.06, r0[1] + (r1[1] - r0[1]) * p + U * 0.3, U * 0.12, H);
+  var ramp = Math.atan2(r1[1] - r0[1], r1[0] - r0[0]), shown = ['', ''], best = null;
+  kp.order.forEach(function (who, n) {
+    var tau = t - n * kp.J, d = kp.d[who], lx = W * 0.4 + d * W * 0.55, ly = hillY(lx), s = SLEDS[race.sled[who]], spr = people[race.who[who]].spr;
+    var mtr = (80 + d * 60).toFixed(1) + 'm';
+    if (tau >= 3.4) { shown[who] = mtr; g.strokeStyle = who ? '#2f7fd0' : '#d23a4f'; g.lineWidth = 5; g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx, ly - U * 1.6); g.stroke(); g.fillStyle = who ? '#2f7fd0' : '#d23a4f'; g.fillRect(lx, ly - U * 1.6, U * 0.7, U * 0.45); g.drawImage(spr, lx + U * 0.12, ly - U * 1.62, U * 0.48, U * 0.48); }
+    if (tau < 0 || tau > kp.J + (n === 1 ? 2 : 0)) { if (n === 1 && tau < 0 && t >= 0) skier(r0[0] + Math.cos(ramp) * U * 0.7, r0[1] + Math.sin(ramp) * U * 0.7, ramp, s, spr, false); return; }
+    var X, Y, A;
+    if (tau < 1.6) { var q = Math.pow(tau / 1.6, 2); X = r0[0] + (r1[0] - r0[0]) * q; Y = r0[1] + (r1[1] - r0[1]) * q; A = ramp; }
+    else if (tau < 3.4) { var f = (tau - 1.6) / 1.8; X = r1[0] + (lx - r1[0]) * f; Y = r1[1] + (ly - r1[1]) * f - Math.sin(f * Math.PI) * H * 0.12; A = 0.1 + f * 0.35; }
+    else { var e = Math.min(1, (tau - 3.4) / 1.0), ex = lx + (1 - Math.pow(1 - e, 2)) * W * 0.06; X = ex; Y = hillY(ex); A = Math.atan2(hillY(ex + 5) - hillY(ex - 5), 10); }
+    skier(X, Y, A, s, spr, tau > 3.6 && who === kp.win && n === 1);
+    if (lastT - n * kp.J < 1.6 && tau >= 1.6) sfx('jump');
+    if (lastT - n * kp.J < 3.4 && tau >= 3.4) sfx('land');
+    if (tau > 3.4 && tau < 5.4) bubble(mtr + '!', lx, ly - U * 2.6, (tau - 3.4) / 2.0, who === kp.win ? '#ffd166' : '#a8e6ff');
+  });
+  [[-3, 'beep'], [-2, 'beep'], [-1, 'beep'], [0, 'go']].forEach(function (s) { if (lastT < s[0] && t >= s[0]) sfx(s[1]); });
+  board([shown[0] || '-', shown[1] || '-'], '더 멀리 뛰면 승리!');
+  countdown(t);
+  if (lastT < kp.end + 0.8 && t >= kp.end + 0.8 && !fired.end) { fired.end = 1; showEnd(); }
+  lastT = t;
+}
 function countdown(t) {
   if (t >= 0.6) return;
   var txt = t < -2 ? '3' : t < -1 ? '2' : t < 0 ? '1' : 'GO!', ph = t < 0 ? t - Math.floor(t) : t / 0.6;
@@ -654,9 +821,9 @@ function startRace() {
   var go = function () {
     $('reveal').style.display = 'none'; bgmStart();
     race = {game: gm.id, who: [pick[0], pick[1]], sled: [sled[0], sled[1]], t0: performance.now()};
-    if (gm.id === 'fence') { race.fp = fencePlan(); race.plan = {win: race.fp.win}; } else if (gm.id === 'snow') { race.sp = snowPlan(); race.plan = {win: race.sp.win}; } else race.plan = plan();
+    if (gm.id === 'build') { race.bp = buildPlan(); race.plan = {win: race.bp.win}; } else if (gm.id === 'ski') { race.kp = skiPlan(); race.plan = {win: race.kp.win}; } else if (gm.id === 'fence') { race.fp = fencePlan(); race.plan = {win: race.fp.win}; } else if (gm.id === 'snow') { race.sp = snowPlan(); race.plan = {win: race.sp.win}; } else race.plan = plan();
     lastT = -99; fired = {}; conf = [];
-    raf = requestAnimationFrame(gm.id === 'fence' ? fenceFrame : gm.id === 'snow' ? snowFrame : frame);
+    raf = requestAnimationFrame(gm.id === 'fence' ? fenceFrame : gm.id === 'snow' ? snowFrame : gm.id === 'build' ? buildFrame : gm.id === 'ski' ? skiFrame : frame);
   };
   if (gameSel !== 'random') return go();
   // slot-machine reveal of the game (about 2.4 s)
