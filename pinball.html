@@ -167,6 +167,8 @@ function seg(x1, y1, x2, y2, th = 14) {
 }
 function peg(x, y, r = 9) { const b = Bodies.circle(x, y, r, {...OPT, restitution: 0.7}); b.isPeg = true; return b; }
 function spinner(x, y, len, w, cross = false) {
+  // left of centre turns counterclockwise, right of centre clockwise (same rule as the windmills)
+  if (x > W / 2) w = Math.abs(w); else if (x < W / 2) w = -Math.abs(w);
   const parts = [Bodies.rectangle(x, y, len, 14, {chamfer: {radius: 6}})];
   if (cross) parts.push(Bodies.rectangle(x, y, 14, len, {chamfer: {radius: 6}}));
   const b = cross ? Body.create({parts, isStatic: true, restitution: 0.6}) : Bodies.rectangle(x, y, len, 14, {...OPT, chamfer: {radius: 6}});
@@ -197,8 +199,47 @@ function windmill(x, y, arm, w) {
 
 // half-circle bumpers on both side walls; inner pegs keep a ball-wide gap from them
 function wallPegs(add, y) {
-  for (const x of [6, W - 6]) { const b = Bodies.circle(x, y, 16, {...OPT, restitution: 0.7}); b.isPeg = true; b.isWallPeg = true; add(b); }
+  for (const x of [9, W - 9]) { const b = Bodies.circle(x, y, 9, {...OPT, restitution: 0.7}); b.isPeg = true; b.isWallPeg = true; add(b); }
 }
+// cannon: a ball that drops into the barrel is fired back up
+let cannons = [];
+function cannon(add, x, y) {
+  const parts = [seg(x - 80, y - 10, x - 35, y + 35), seg(x + 80, y - 10, x + 35, y + 35),
+                 seg(x - 35, y + 35, x - 35, y + 120), seg(x + 35, y + 35, x + 35, y + 120)];
+  parts.forEach(b => { b.isCannonPart = true; add(b); });
+  const sensor = Bodies.rectangle(x, y + 60, 50, 30, {isStatic: true, isSensor: true});
+  sensor.isCannon = true; sensor.cx = x; sensor.cy = y; sensor.fire = 0; sensor.puffs = [];
+  cannons.push(sensor); add(sensor);
+}
+function drawCannon(c) {
+  const x = c.cx, y = c.cy, f = c.fire > 0 ? c.fire / 24 : 0;
+  if (c.fire > 0) c.fire--;
+  // wheels
+  for (const wx of [x - 46, x + 46]) {
+    ctx.fillStyle = '#5a3a24'; ctx.strokeStyle = '#d9b45a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(wx, y + 112, 20, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(wx - 20, y + 112); ctx.lineTo(wx + 20, y + 112); ctx.moveTo(wx, y + 92); ctx.lineTo(wx, y + 132); ctx.stroke();
+  }
+  // funnel lips + barrel
+  const g = ctx.createLinearGradient(x - 42, 0, x + 42, 0);
+  g.addColorStop(0, '#4a5160'); g.addColorStop(0.45, '#c3cad6'); g.addColorStop(1, '#3a404c');
+  ctx.fillStyle = g; ctx.strokeStyle = '#d9b45a'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(x - 87, y - 14); ctx.lineTo(x - 42, y + 33); ctx.lineTo(x - 42, y + 124); ctx.lineTo(x + 42, y + 124); ctx.lineTo(x + 42, y + 33); ctx.lineTo(x + 87, y - 14);
+  ctx.lineTo(x + 73, y - 6); ctx.lineTo(x + 28, y + 38); ctx.lineTo(x + 28, y + 118); ctx.lineTo(x - 28, y + 118); ctx.lineTo(x - 28, y + 38); ctx.lineTo(x - 73, y - 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#d9b45a'; ctx.fillRect(x - 44, y + 52, 88, 7); ctx.fillRect(x - 44, y + 92, 88, 7);
+  ctx.fillStyle = '#c8333a'; ctx.font = '900 15px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('★', x, y + 84);
+  // muzzle flash
+  if (f > 0) {
+    ctx.globalAlpha = f; const rg = ctx.createRadialGradient(x, y + 20, 4, x, y + 20, 90);
+    rg.addColorStop(0, '#fff6c8'); rg.addColorStop(0.4, '#ffb347'); rg.addColorStop(1, 'rgba(255,120,40,0)');
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y + 20, 90, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  }
+  // smoke
+  c.puffs = c.puffs.filter(p => p.life-- > 0);
+  for (const p of c.puffs) { p.x += p.vx; p.y += p.vy; p.r += 0.6; ctx.globalAlpha = Math.max(0, p.life / 60) * 0.55; ctx.fillStyle = '#e8e8e8'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+}
+
 // trampoline: anything that lands on it is thrown back up
 function trampoline(x, y, w) {
   const b = Bodies.rectangle(x, y, w, 14, {...OPT, restitution: 0.9, chamfer: {radius: 6}});
@@ -211,6 +252,8 @@ function hookTrampolines() {
       const a = p.bodyA.parent || p.bodyA, c = p.bodyB.parent || p.bodyB;
       const t = a.isTrampoline ? a : c.isTrampoline ? c : null, m = t === a ? c : a;
       if (t && !m.isStatic && m.circleRadius) { m._tramp = t; }
+      const cn = a.isCannon ? a : c.isCannon ? c : null, mb = cn === a ? c : a;
+      if (cn && !mb.isStatic && mb.circleRadius && (mb._shots || 0) < 2 && tick - (mb._shotAt || -999) > 90) mb._cannon = cn;
     }
   });
   Matter.Events.on(engine, 'afterUpdate', () => {
@@ -218,6 +261,12 @@ function hookTrampolines() {
       const t = m._tramp; m._tramp = null; t.flash = 14;
       const vx = Math.max(-7, Math.min(7, m.velocity.x * 0.6 + (Math.random() - 0.5) * 7));
       Body.setVelocity(m, {x: vx, y: -(11 + Math.random() * 3)});
+    }
+    for (const m of marbles) if (m._cannon) {
+      const c = m._cannon; m._cannon = null; m._shots = (m._shots || 0) + 1; m._shotAt = tick; c.fire = 24;
+      Body.setPosition(m, {x: c.cx, y: c.cy + 10});
+      Body.setVelocity(m, {x: (Math.random() < 0.5 ? -1 : 1) * (3 + Math.random() * 3), y: -(16 + Math.random() * 3)});
+      for (let k = 0; k < 10; k++) c.puffs.push({x: c.cx + (Math.random() - 0.5) * 30, y: c.cy + 5, vx: (Math.random() - 0.5) * 2, vy: -1 - Math.random() * 1.5, r: 6 + Math.random() * 6, life: 40 + Math.random() * 25});
     }
   });
 }
@@ -245,20 +294,21 @@ function windmillGarden(add, dy, d) {
   add(seg(0, 2010 + dy, 140, 2090 + dy)); add(seg(W, 2010 + dy, 760, 2090 + dy));
   add(peg(450, 1960 + dy, 14));
   add(trampoline(450, 2225 + dy, 220));
-  for (let x = 80; x < W; x += 105) add(peg(x, 2420 + dy, 9));
-  wallPegs(add, 2420 + dy);
+  for (let x = 80; x < W; x += 105) add(peg(x, 2385 + dy, 9));
+  wallPegs(add, 2385 + dy);
+  for (let x = 132; x < W; x += 105) add(peg(x, 2440 + dy, 9));
   add(windmill(190, 2560 + dy, 95, -0.06 * d));
   add(windmill(710, 2560 + dy, 95, 0.06 * d));
 }
 function crossField(add, dy) {
   add(spinner(225, 2820 + dy, 210, 0.03, true));
   add(spinner(675, 2820 + dy, 210, -0.03, true));
-  add(spinner(450, 3080 + dy, 230, 0.04, true));
+  cannon(add, 450, 3000 + dy);
   add(spinner(225, 3340 + dy, 210, -0.03, true));
   add(spinner(675, 3340 + dy, 210, 0.03, true));
   [2700, 2950, 3210, 3460].forEach((y, i) => {
     for (let x = 60; x < W; x += 130) add(peg(x + (i % 2 ? 65 : 0), y + dy, 8));
-    wallPegs(add, y + dy);
+    if (i % 2 === 0) wallPegs(add, y + dy);
   });
 }
 
@@ -266,14 +316,14 @@ function buildCourse() {
   statics = []; spinners = [];
   // skip pegs too close to the side walls, where a ball could wedge
   const add = b => { if (b.isPeg && !b.isWallPeg && (b.position.x < 82 || b.position.x > W - 82)) return; statics.push(b); };
-  hookTrampolines();
+  cannons = []; hookTrampolines();
   add(Bodies.rectangle(-30, H / 2, 60, H + 600, OPT));
   add(Bodies.rectangle(W + 30, H / 2, 60, H + 600, OPT));
   add(Bodies.rectangle(W / 2, -30, W, 60, OPT));
   // 1. peg field
   for (let r = 0, y = 440; y < 1180; r++, y += 72) {
     for (let x = (r % 2 ? 95 : 50); x < W - 30; x += 90) add(peg(x, y));
-    wallPegs(add, y);
+    if (r % 2 === 0) wallPegs(add, y);
   }
   // 2. funnel + spinners
   add(seg(0, 1250, 360, 1420)); add(seg(W, 1250, 540, 1420));
@@ -292,7 +342,7 @@ function buildCourse() {
   // 7. snowflake peg field
   for (let r = 0, y = 5020; y < 5700; r++, y += 64) {
     for (let x = (r % 2 ? 90 : 45); x < W - 25; x += 90) add(peg(x, y, 8));
-    wallPegs(add, y);
+    if (r % 2 === 0) wallPegs(add, y);
   }
   add(windmill(225, 5360, 80, 0.05)); add(windmill(675, 5360, 80, -0.05));
   // 8. final funnel + gatekeeper
@@ -492,6 +542,8 @@ function draw() {
     for (const b of statics) {
       if (b.isWindmill) { drawWindmill(b); continue; }
       if (b.isTrampoline) { drawTrampoline(b); continue; }
+      if (b.isCannonPart) continue;
+      if (b.isCannon) { drawCannon(b); continue; }
       if (b.isPeg) { ctx.fillStyle = '#f2c14e'; ctx.strokeStyle = '#fff3c4'; }
       else if (b.isSpinner) { ctx.fillStyle = '#c8333a'; ctx.strokeStyle = '#ffd0d0'; }
       else { ctx.fillStyle = '#17402e'; ctx.strokeStyle = '#d9b45a'; }
@@ -680,7 +732,7 @@ requestAnimationFrame(loop);
     });
   }
   // separate budgets so ball-ball clacks and bar clangs are never drowned out by peg tinks
-  var lim = {peg: {gap: 55, max: 10}, ball: {gap: 40, max: 12}, bar: {gap: 45, max: 10}, wall: {gap: 90, max: 6}, tramp: {gap: 70, max: 8}}, st = {};
+  var lim = {peg: {gap: 55, max: 10}, ball: {gap: 40, max: 12}, bar: {gap: 45, max: 10}, wall: {gap: 90, max: 6}, tramp: {gap: 70, max: 8}, cannon: {gap: 120, max: 6}}, st = {};
   function ok(kind, now) {
     var s = st[kind] || (st[kind] = {last: 0, n: 0, t0: 0}), L = lim[kind];
     if (now - s.t0 > 1000) { s.t0 = now; s.n = 0; }
@@ -699,11 +751,12 @@ requestAnimationFrame(loop);
       if (!inView(m.position.y)) continue;
       var kind, sp;
       if (aB && bB) { kind = 'ball'; sp = Math.hypot(a.velocity.x - b.velocity.x, a.velocity.y - b.velocity.y); }
-      else { sp = Math.hypot(m.velocity.x, m.velocity.y); kind = o.isTrampoline ? 'tramp' : o.isPeg ? 'peg' : (o.isSpinner || o.isWindmill) ? 'bar' : 'wall'; }
+      else { sp = Math.hypot(m.velocity.x, m.velocity.y); kind = o.isCannon ? 'cannon' : o.isTrampoline ? 'tramp' : o.isPeg ? 'peg' : (o.isSpinner || o.isWindmill) ? 'bar' : 'wall'; }
       if (done[kind] || sp < (kind === 'ball' ? 1.5 : 2.5) || !ok(kind, now)) continue;
       done[kind] = true;
       var v = Math.min(1, 0.25 + sp / 14);
       if (kind === 'ball') { if (!clip('clack', 1.1 * v, 0.85 + Math.random() * 0.5)) tone(2400, 0, 0.05, 'square', 0.25 * v); }
+      else if (kind === 'cannon') { tone(95, 0, 0.55, 'sine', 1.0, 38); tone(240, 0, 0.18, 'sawtooth', 0.35, 60); tone(1200, 0, 0.08, 'triangle', 0.25, 300); }
       else if (kind === 'tramp') { tone(170 + Math.random() * 30, 0, 0.32, 'sine', 0.7 * v, 520); tone(340, 0.02, 0.18, 'triangle', 0.25 * v, 900); }
       else if (kind === 'bar') xylo(XY[(Math.random() * XY.length) | 0], 0.7 * v);
       else if (kind === 'peg') bell(SCALE[(Math.random() * SCALE.length) | 0], 0, 0.32 * v, 0.35);
