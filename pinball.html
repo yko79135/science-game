@@ -203,24 +203,24 @@ function wallPegs(add, y) {
 }
 // firecracker pouch: a ball that hits it sets off a Christmas firework that blasts nearby balls away
 let pouches = [];
-const POUCH_R = 30, BLAST_R = 190, POUCH_COOL = 75;
+const POUCH_R = 30, BLAST_R = 260, POUCH_COOL = 75;
 function pouch(add, x, y) {
   const b = Bodies.circle(x, y, POUCH_R, {...OPT, restitution: 0.6});
   b.isPouch = true; b.last = -999; b.squash = 0; b.flash = 0; b.sparks = [];
   pouches.push(b); add(b);
 }
 function blast(p) {
-  p.squash = 14; p.flash = 22;
+  p.squash = 14; p.flash = 30;
   const {x, y} = p.position;
   for (const m of marbles) {
     const dx = m.position.x - x, dy = m.position.y - y, d = Math.hypot(dx, dy);
     if (d > BLAST_R || d < 1) continue;
-    const k = 5 + 10 * (1 - d / BLAST_R);
-    Body.setVelocity(m, {x: m.velocity.x + dx / d * k, y: m.velocity.y + dy / d * k - 2});
+    const k = 12 + 16 * (1 - d / BLAST_R);
+    Body.setVelocity(m, {x: m.velocity.x + dx / d * k, y: m.velocity.y + dy / d * k - 5});
   }
   const cols = ['#ff4d4d', '#3ddc84', '#ffd54a', '#ffffff', '#ff8fd8', '#7fd3ff'];
-  for (let i = 0; i < 70; i++) {
-    const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 7;
+  for (let i = 0; i < 150; i++) {
+    const a = Math.random() * Math.PI * 2, v = 3 + Math.random() * 12;
     p.sparks.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.5, life: 40 + Math.random() * 30, c: cols[(Math.random() * cols.length) | 0], s: 2 + Math.random() * 3, star: Math.random() < 0.25});
   }
 }
@@ -229,10 +229,10 @@ function drawPouch(p) {
   if (p.squash > 0) p.squash--;
   const ready = tick - p.last > POUCH_COOL;
   if (p.flash > 0) {
-    const f = p.flash / 22; p.flash--;
-    ctx.globalAlpha = f; const rg = ctx.createRadialGradient(x, y, 6, x, y, BLAST_R * 0.8);
+    const f = p.flash / 30; p.flash--;
+    ctx.globalAlpha = f; const rg = ctx.createRadialGradient(x, y, 6, x, y, BLAST_R);
     rg.addColorStop(0, '#fffbe0'); rg.addColorStop(0.35, '#ffcf5a'); rg.addColorStop(1, 'rgba(255,90,60,0)');
-    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y, BLAST_R * 0.8, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y, BLAST_R, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
   }
   ctx.save(); ctx.translate(x, y); ctx.scale(1 + 0.18 * k, 1 - 0.18 * k);
   const g = ctx.createRadialGradient(-10, -6, 3, 0, 4, 38);
