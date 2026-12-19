@@ -210,7 +210,7 @@ function pouch(add, x, y) {
   pouches.push(b); add(b);
 }
 function blast(p) {
-  p.squash = 14; p.flash = 30;
+  p.squash = 14; p.flash = 30; p.gone = true; Composite.remove(engine.world, p);
   const {x, y} = p.position;
   for (const m of marbles) {
     const dx = m.position.x - x, dy = m.position.y - y, d = Math.hypot(dx, dy);
@@ -234,6 +234,7 @@ function drawPouch(p) {
     rg.addColorStop(0, '#fffbe0'); rg.addColorStop(0.35, '#ffcf5a'); rg.addColorStop(1, 'rgba(255,90,60,0)');
     ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y, BLAST_R, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
   }
+  if (!p.gone) {
   ctx.save(); ctx.translate(x, y); ctx.scale(1 + 0.18 * k, 1 - 0.18 * k);
   const g = ctx.createRadialGradient(-10, -6, 3, 0, 4, 38);
   g.addColorStop(0, '#ff7a7a'); g.addColorStop(0.6, '#c8333a'); g.addColorStop(1, '#7d1219');
@@ -247,6 +248,7 @@ function drawPouch(p) {
   ctx.fillStyle = '#fff3c4'; ctx.font = '900 16px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('★', 0, 13);
   if (ready) { const t = (tick % 20) / 20; ctx.fillStyle = `rgba(255,230,120,${0.6 + 0.4 * Math.sin(t * Math.PI * 2)})`; ctx.beginPath(); ctx.arc(0, -40, 3 + 2 * Math.sin(t * Math.PI * 2), 0, 7); ctx.fill(); }
   ctx.restore();
+  }
   p.sparks = p.sparks.filter(q => q.life-- > 0);
   for (const q of p.sparks) {
     q.vy += 0.14; q.vx *= 0.985; q.x += q.vx; q.y += q.vy;
@@ -309,7 +311,7 @@ function hookTrampolines() {
       const t = a.isTrampoline ? a : c.isTrampoline ? c : null, m = t === a ? c : a;
       if (t && !m.isStatic && m.circleRadius) { m._tramp = t; }
       const pu = a.isPouch ? a : c.isPouch ? c : null, mp = pu === a ? c : a;
-      if (pu && !mp.isStatic && mp.circleRadius && tick - pu.last > POUCH_COOL) { pu.last = tick; pu._boom = true; }
+      if (pu && !pu.gone && !mp.isStatic && mp.circleRadius && tick - pu.last > POUCH_COOL) { pu.last = tick; pu._boom = true; }
       const cn = a.isCannon ? a : c.isCannon ? c : null, mb = cn === a ? c : a;
       if (cn && !mb.isStatic && mb.circleRadius && (mb._shots || 0) < 2 && tick - (mb._shotAt || -999) > 90) mb._cannon = cn;
     }
