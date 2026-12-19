@@ -527,7 +527,9 @@ function burst(hue, wide) {
 }
 
 // ---------- layout ----------
-let DELUXE_VIEW = 1300; // deluxe mode zooms out so about as many balls stay on screen as in normal mode (~2/3 on average)
+// deluxe mode: closer camera, with the leader lower on screen so the pack behind it stays in view
+// (on average about as many balls are on screen as in normal mode)
+let DELUXE_VIEW = 800, DELUXE_LEAD = 0.7;
 let scale = 1, viewH = 1300, dpr = 1, GUT = 0; // GUT: side strips for special deluxe mode
 function resize() {
   dpr = window.devicePixelRatio || 1;
@@ -575,7 +577,7 @@ function draw() {
   if (engine) {
     let target = 0;
     if (camMode === 'follow') {
-      if (started && marbles.length) target = Math.max(...marbles.map(m => m.position.y)) - viewH * 0.45;
+      if (started && marbles.length) target = Math.max(...marbles.map(m => m.position.y)) - viewH * (GUT ? DELUXE_LEAD : 0.45);
       else if (started) target = H;
       target = Math.max(0, Math.min(H - viewH, target));
       camY += (target - camY) * 0.07;
