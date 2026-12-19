@@ -79,7 +79,7 @@
     <input id="packFile" type="file" accept=".json,application/json" style="display:none">
     <p id="packMsg" style="margin:0 0 10px"></p>
     <textarea id="names"></textarea>
-    <div class="row">참가자 <span id="cnt">0</span>명 · 당첨 인원 <input id="winN" type="number" min="1" value="3"> 명</div>
+    <div class="row">참가자 <span id="cnt">0</span>명 · 당첨 인원 <input id="winN" type="number" min="1" value="1"> 명</div>
     <button class="gold" id="startBtn" style="width:100%;font-size:18px;padding:14px">추첨 시작 ▶</button>
   </div>
 </div>
@@ -98,7 +98,7 @@ const W = 900, H = 6640, FINISH = 6460;
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const stage = document.getElementById('stage');
 let engine, statics = [], spinners = [], marbles = [], finished = [], gate = null, holds = [];
-let running = false, started = false, winnersN = 3, winShown = false;
+let running = false, started = false, winnersN = 1, winShown = false;
 let camMode = 'follow', camY = 0, speed = 1, tick = 0, acc = 0, lastT = 0;
 let names = [];
 const snow = Array.from({length: 90}, () => ({x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.5, v: .0008 + Math.random() * .0016, d: Math.random() * 6}));
@@ -116,7 +116,7 @@ function setFaces(map) {
 const ta = document.getElementById('names');
 const defaultNames = Array.from({length: 26}, (_, i) => String(i + 1)).join('\n');
 try { ta.value = localStorage.getItem('xmasNames') || defaultNames; } catch (e) { ta.value = defaultNames; }
-try { const w = localStorage.getItem('xmasWinN'); if (w) document.getElementById('winN').value = w; } catch (e) {}
+try { const w = localStorage.getItem('xmasWinN1'); if (w) document.getElementById('winN').value = w; } catch (e) {}
 const parseNames = () => ta.value.split('\n').map(s => s.trim()).filter(Boolean);
 const updCnt = () => document.getElementById('cnt').textContent = parseNames().length;
 ta.addEventListener('input', updCnt); updCnt();
@@ -139,7 +139,7 @@ document.getElementById('startBtn').onclick = () => {
   names = parseNames();
   if (names.length < 2) { alert('이름을 2명 이상 넣어 주세요.'); return; }
   winnersN = Math.max(1, Math.min(names.length, parseInt(document.getElementById('winN').value) || 1));
-  try { localStorage.setItem('xmasNames', ta.value); localStorage.setItem('xmasWinN', winnersN); } catch (e) {}
+  try { localStorage.setItem('xmasNames', ta.value); localStorage.setItem('xmasWinN1', winnersN); } catch (e) {}
   document.getElementById('setup').classList.add('hidden');
   document.getElementById('goBtn').style.display = 'none';
   newRace();
