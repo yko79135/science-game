@@ -1005,14 +1005,14 @@ requestAnimationFrame(loop);
   function impact(sh) {
     var e = sh.e, s = S();
     if (sh.k === 'bomb') {
-      blast(sh.x, sh.y, 190, 11, 13, e); shake = 6; pop(true);
-      burst(sh.x, sh.y, 90, ['#e0464b', '#f6d77b', '#3ddc84', '#7fd3ff', '#ff8fd8', '#fff'], 13, 60, 8);
-      fx.push({k: 'ring', x: sh.x, y: sh.y, life: 26, max: 26, R: 190, c: '255,230,150'});
+      blast(sh.x, sh.y, 280, 16, 19, e); shake = 11; pop(true);
+      burst(sh.x, sh.y, 150, ['#e0464b', '#f6d77b', '#3ddc84', '#7fd3ff', '#ff8fd8', '#fff'], 18, 70, 9);
+      fx.push({k: 'ring', x: sh.x, y: sh.y, life: 30, max: 30, R: 280, c: '255,230,150'});
     } else if (sh.k === 'rocket') {
-      blast(sh.x, sh.y, 125, 8, 8, e); pop(false);
+      blast(sh.x, sh.y, 190, 13, 13, e); shake = Math.max(shake, 5); pop(false);
       var hue = Math.floor(rnd(0, 360));
-      burst(sh.x, sh.y, 46, ['hsl(' + hue + ',95%,65%)', 'hsl(' + ((hue + 60) % 360) + ',95%,70%)', '#fff'], 9, 60, 6);
-      fx.push({k: 'ring', x: sh.x, y: sh.y, life: 20, max: 20, R: 125, c: '255,255,255'});
+      burst(sh.x, sh.y, 75, ['hsl(' + hue + ',95%,65%)', 'hsl(' + ((hue + 60) % 360) + ',95%,70%)', '#fff'], 13, 65, 7);
+      fx.push({k: 'ring', x: sh.x, y: sh.y, life: 24, max: 24, R: 190, c: '255,255,255'});
     } else if (sh.k === 'orb') {
       fx.push({k: 'vortex', e: e, x: clamp(sh.x, 150, W - 150), y: sh.y, R: 200, life: 210, max: 210, caught: []});
       if (s) s.tone(120, 0, 2.6, 'sawtooth', 0.1, 260);
