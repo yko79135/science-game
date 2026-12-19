@@ -25,7 +25,7 @@ h1{margin:0;font-family:"XiTitle",Georgia,serif;font-size:clamp(26px,5vh,70px);b
 .btns{display:flex;gap:2vw}
 .btns button{font-size:clamp(16px,3.4vh,46px);font-weight:900;padding:1.2vh 3vw;border-radius:999px;border:3px solid #ffe7a6;color:#fff;background:linear-gradient(#d62d45,#8d1426);box-shadow:0 .6vh 0 #5a0c18}
 .btns button.st{background:linear-gradient(#2f9e5a,#1a5e35);box-shadow:0 .6vh 0 #0f3d22}.btns button.st.on{background:linear-gradient(#e0a21c,#9c6a08);box-shadow:0 .6vh 0 #5e3f05}.btns button.g{background:#ffffff1c;border-color:#fff8;box-shadow:none}
-.exp{font-size:clamp(14px,2.6vh,36px);color:#e8dcc0;min-height:1.3em;text-align:center}
+.ans{font-size:clamp(34px,10vh,150px);font-weight:900;color:#ffd166;text-shadow:0 0 4vh #ffd16688,0 5px 12px #000;animation:pop .5s cubic-bezier(.3,1.6,.5,1)}@keyframes pop{from{transform:scale(.3);opacity:0}}.exp{font-size:clamp(14px,2.6vh,36px);color:#e8dcc0;min-height:1.3em;text-align:center}
 </style>
 <body>
 <div class="top"><button id="sndBtn">🔊</button><a href="/" id="backLink">← 룰렛</a></div>
@@ -34,6 +34,7 @@ h1{margin:0;font-family:"XiTitle",Georgia,serif;font-size:clamp(26px,5vh,70px);b
   <div class="no" id="no"></div>
   <div class="q" id="q"></div>
   <div class="ch" id="ch"></div>
+  <div class="ans" id="ans" style="display:none"></div>
   <div class="bar"><i id="bar"></i></div>
   <div class="sec" id="sec"></div>
   <div class="exp" id="exp"></div>
@@ -67,9 +68,21 @@ var QS = [
   ['캐럴 "고요한 밤 거룩한 밤"이 처음 만들어진 나라는?', ['영국', '미국', '오스트리아', '이탈리아'], 2, '1818년 오스트리아 오베른도르프'],
   ['크리스마스 꽃으로 불리는 빨간 잎의 포인세티아 원산지는?', ['멕시코', '네덜란드', '일본', '이집트'], 0, '멕시코'],
   ['Christmas의 "Christ"(그리스도)의 뜻은?', ['기름 부음 받은 자', '왕의 아들', '빛', '목자'], 0, '히브리어 "메시아"와 같은 뜻']
+  ['[넌센스] 세상에서 가장 추운 바다는?', null, '썰렁해', ''],
+  ['[넌센스] 왕이 넘어지면?', null, '킹콩', ''],
+  ['[넌센스] 바나나가 웃으면?', null, '바나나킥', ''],
+  ['[넌센스] 세상에서 가장 빠른 닭은?', null, '후다닭', ''],
+  ['[넌센스] 자동차를 톡 치면?', null, '카톡', ''],
+  ['[넌센스] 소가 노래하면?', null, '소송', ''],
+  ['[넌센스] 눈사람이 제일 싫어하는 계절은?', null, '여름', ''],
+  ['[넌센스] 세상에서 가장 쉬운 숫자는?', null, '190,000 (십구만 → 쉽구만)', ''],
+  ['[넌센스] 오리가 얼면?', null, '언덕 (언 duck)', ''],
+  ['[넌센스] 미소의 반대말은?', null, '당기소', ''],
+  ['[넌센스] 아몬드가 죽으면?', null, '다이아몬드', ''],
+  ['[넌센스] 신발이 화가 나면?', null, '신발끈', ''],
 ];
 var $ = function (id) { return document.getElementById(id); }, LIM = 15;
-var used = []; try { used = JSON.parse(localStorage.getItem('xmasQuizUsed3') || '[]'); } catch (e) {}
+var used = []; try { used = JSON.parse(localStorage.getItem('xmasQuizUsed4') || '[]'); } catch (e) {}
 var cur = -1, t0 = 0, raf = 0, revealed = false, paused = 0, lastSec = -1;
 var soundOn = true; try { soundOn = localStorage.getItem('xmasRaceSnd') !== 'off'; } catch (e) {}
 var AC = null; function A() { if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} return AC; }
@@ -81,12 +94,13 @@ function next() {
   var pool = QS.map(function (_, i) { return i; }).filter(function (i) { return used.indexOf(i) < 0; });
   if (!pool.length) { used = []; pool = QS.map(function (_, i) { return i; }); }
   cur = pool[Math.floor(Math.random() * pool.length)]; used.push(cur);
-  try { localStorage.setItem('xmasQuizUsed3', JSON.stringify(used)); } catch (e) {}
+  try { localStorage.setItem('xmasQuizUsed4', JSON.stringify(used)); } catch (e) {}
   var q = QS[cur]; revealed = false; lastSec = -1;
   $('no').textContent = 'Q. ' + used.length + ' / ' + QS.length;
-  $('q').textContent = q[0]; $('exp').textContent = '';
+  $('q').textContent = q[0]; $('exp').textContent = ''; $('ans').style.display = 'none';
   $('ch').className = 'ch'; $('ch').innerHTML = '';
-  q[1].forEach(function (c, i) { var d = document.createElement('div'); d.innerHTML = '<b>' + (i + 1) + '</b><span></span>'; d.lastChild.textContent = c; if (i === q[2]) d.className = 'ok'; $('ch').appendChild(d); });
+  $('ch').style.display = q[1] ? '' : 'none';
+  (q[1] || []).forEach(function (c, i) { var d = document.createElement('div'); d.innerHTML = '<b>' + (i + 1) + '</b><span></span>'; d.lastChild.textContent = c; if (i === q[2]) d.className = 'ok'; $('ch').appendChild(d); });
   paused = 0; $('st').style.display = ''; $('st').textContent = '⏸ 스톱'; $('st').classList.remove('on');
   $('rv').style.display = ''; t0 = performance.now(); cancelAnimationFrame(raf); tick();
 }
@@ -106,7 +120,7 @@ function setStop(on) {
 $('st').onclick = function () { setStop(!paused); };
 function reveal() {
   if (revealed) return; revealed = true; paused = 0; cancelAnimationFrame(raf); $('st').style.display = 'none';
-  $('ch').className = 'ch rv'; $('sec').textContent = '정답: ' + (QS[cur][2] + 1) + '번 ' + QS[cur][1][QS[cur][2]]; $('exp').textContent = QS[cur][3]; $('rv').style.display = 'none'; ding();
+  $('ch').className = 'ch rv'; var q = QS[cur]; $('sec').textContent = q[1] ? '정답: ' + (q[2] + 1) + '번 ' + q[1][q[2]] : ''; $('exp').textContent = q[3]; if (!q[1]) { $('ans').textContent = q[2]; $('ans').style.display = ''; } $('rv').style.display = 'none'; ding();
 }
 $('rv').onclick = reveal; $('nx').onclick = next;
 addEventListener('keydown', function (e) { if (e.key === ' ') { e.preventDefault(); revealed ? next() : setStop(!paused); } else if (e.key === 'Enter') { e.preventDefault(); revealed ? next() : reveal(); } });
