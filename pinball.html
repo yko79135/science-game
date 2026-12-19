@@ -1026,24 +1026,44 @@ requestAnimationFrame(loop);
     }
   }
 
+  // standing spots: helpers on the same side may cross while walking, but never stop on top of each other
+  var GAP = 240;
+  function others(e) { return elves.filter(function (o) { return o !== e && o.side === e.side; }); }
+  function resting(o) { return o.wind > 0 || Math.abs(o.ty - o.y) < 4; }
+  function freeAt(e, y) { return others(e).every(function (o) { return Math.abs(y - o.ty) >= GAP && (!resting(o) || Math.abs(y - o.y) >= GAP); }); }
+  function chooseY(e, top, bot, pref) {
+    var best = rnd(top, bot), bd = -1;
+    for (var k = 0; k < 16; k++) {
+      var y = (k === 0 && pref != null) ? clamp(pref, top, bot) : rnd(top, bot);
+      if (freeAt(e, y)) return y;
+      var d = Math.min.apply(null, others(e).map(function (o) { return Math.min(Math.abs(y - o.ty), Math.abs(y - o.y)); }));
+      if (d > bd) { bd = d; best = y; }
+    }
+    return best;
+  }
+
   function step2() {
     if (!on || !engine) return;
-    var top = camY + 200, bot = camY + viewH - 30;
+    // top limit keeps the speech bubble (drawn well above the head) inside the picture, below the title banner
+    var top = camY + 300, bot = camY + viewH - 30;
     elves.forEach(function (e) {
       var y0 = e.y;
       if (e.cast > 0) e.cast--;
       if (e.say > 0) e.say--;
       if (e.wind > 0) { if (--e.wind === 0) fire(e); }
       else {
+        var here = Math.abs(e.ty - e.y) < 4;
+        if ((here && !freeAt(e, e.y)) || e.ty < top || e.ty > bot) e.re = 0;
         if (--e.re <= 0) {
           var t = pickTarget(e);
-          e.ty = (t && Math.random() < 0.5) ? t.position.y + rnd(-60, 60) : rnd(top, bot); e.re = rnd(60, 160);
+          e.ty = chooseY(e, top, bot, (t && Math.random() < 0.6) ? t.position.y + rnd(-60, 60) : null); e.re = rnd(90, 200);
         }
         e.y += clamp(e.ty - e.y, -5.5, 5.5);
         if (started && !winShown && tick > 100 && marbles.length && --e.cd <= 0) {
-          var m = pickTarget(e);
-          if (m) { e.target = m; e.wind = 36; e.say = 95; e.cd = rnd(250, 430); e.ty = m.position.y; }
-          else e.cd = 30;
+          // only cast while standing on a free spot, so the thrower never stands on another helper
+          var m = (Math.abs(e.ty - e.y) < 4 && freeAt(e, e.y)) ? pickTarget(e) : null;
+          if (m) { e.target = m; e.wind = 36; e.say = 95; e.cd = rnd(250, 430); }
+          else e.cd = 10;
         }
       }
       e.walk += Math.abs(e.y - y0);
@@ -1238,7 +1258,7 @@ requestAnimationFrame(loop);
     if (shake > 0.5) { cv.style.transform = 'translate(' + rnd(-shake, shake) / 2 + 'px,' + rnd(-shake, shake) / 2 + 'px)'; shake *= 0.85; }
     else if (cv.style.transform) { cv.style.transform = ''; shake = 0; }
   }
-  window.crazyStep = step2; window.crazyDraw = draw2;
+  window.crazyStep = step2; window.crazyDraw = draw2; window.__deluxeElves = function () { return elves; };
 
   // ---------- switches ----------
   var banner = document.getElementById('banner'), bannerText = banner.textContent;
