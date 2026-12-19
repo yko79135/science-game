@@ -24,7 +24,7 @@ h1{margin:0;font-family:"XiTitle",Georgia,serif;font-size:clamp(26px,5vh,70px);b
 .sec{font-size:clamp(18px,4vh,56px);font-weight:900;color:#ffd166;min-height:1.2em}
 .btns{display:flex;gap:2vw}
 .btns button{font-size:clamp(16px,3.4vh,46px);font-weight:900;padding:1.2vh 3vw;border-radius:999px;border:3px solid #ffe7a6;color:#fff;background:linear-gradient(#d62d45,#8d1426);box-shadow:0 .6vh 0 #5a0c18}
-.btns button.g{background:#ffffff1c;border-color:#fff8;box-shadow:none}
+.btns button.st{background:linear-gradient(#2f9e5a,#1a5e35);box-shadow:0 .6vh 0 #0f3d22}.btns button.st.on{background:linear-gradient(#e0a21c,#9c6a08);box-shadow:0 .6vh 0 #5e3f05}.btns button.g{background:#ffffff1c;border-color:#fff8;box-shadow:none}
 .exp{font-size:clamp(14px,2.6vh,36px);color:#e8dcc0;min-height:1.3em;text-align:center}
 </style>
 <body>
@@ -37,7 +37,7 @@ h1{margin:0;font-family:"XiTitle",Georgia,serif;font-size:clamp(26px,5vh,70px);b
   <div class="bar"><i id="bar"></i></div>
   <div class="sec" id="sec"></div>
   <div class="exp" id="exp"></div>
-  <div class="btns"><button id="rv">정답 공개</button><button class="g" id="nx">다음 문제 ▶</button></div>
+  <div class="btns"><button id="st" class="st">⏸ 스톱</button><button id="rv">정답 공개</button><button class="g" id="nx">다음 문제 ▶</button></div>
 </main>
 <script>
 (function () {
@@ -70,7 +70,7 @@ var QS = [
 ];
 var $ = function (id) { return document.getElementById(id); }, LIM = 15;
 var used = []; try { used = JSON.parse(localStorage.getItem('xmasQuizUsed3') || '[]'); } catch (e) {}
-var cur = -1, t0 = 0, raf = 0, revealed = false, lastSec = -1;
+var cur = -1, t0 = 0, raf = 0, revealed = false, paused = 0, lastSec = -1;
 var soundOn = true; try { soundOn = localStorage.getItem('xmasRaceSnd') !== 'off'; } catch (e) {}
 var AC = null; function A() { if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} return AC; }
 function tone(f, d, v, type) { if (!soundOn || !A()) return; var o = AC.createOscillator(), g = AC.createGain(), n = AC.currentTime; o.type = type || 'square'; o.frequency.value = f; g.gain.setValueAtTime(v || 0.08, n); g.gain.exponentialRampToValueAtTime(0.001, n + d); o.connect(g); g.connect(AC.destination); o.start(n); o.stop(n + d); }
@@ -87,23 +87,31 @@ function next() {
   $('q').textContent = q[0]; $('exp').textContent = '';
   $('ch').className = 'ch'; $('ch').innerHTML = '';
   q[1].forEach(function (c, i) { var d = document.createElement('div'); d.innerHTML = '<b>' + (i + 1) + '</b><span></span>'; d.lastChild.textContent = c; if (i === q[2]) d.className = 'ok'; $('ch').appendChild(d); });
+  paused = 0; $('st').style.display = ''; $('st').textContent = '⏸ 스톱'; $('st').classList.remove('on');
   $('rv').style.display = ''; t0 = performance.now(); cancelAnimationFrame(raf); tick();
 }
 function tick() {
-  var e = (performance.now() - t0) / 1000, left = Math.max(0, LIM - e), s = Math.ceil(left);
+  var e = ((paused || performance.now()) - t0) / 1000, left = Math.max(0, LIM - e), s = Math.ceil(left);
   $('bar').style.transform = 'scaleX(' + (left / LIM) + ')';
-  if (!revealed) $('sec').textContent = left > 0 ? s + '초' : '시간 끝! 정답은?';
+  if (!revealed) $('sec').textContent = paused ? '⏸ 스톱! ' + s + '초 남음' : left > 0 ? s + '초' : '시간 끝! 정답은?';
   if (s !== lastSec) { lastSec = s; if (!revealed && s > 0 && s <= 5) tone(880, 0.08, 0.06); if (!revealed && s === 0) tone(330, 0.5, 0.1, 'sawtooth'); }
-  if (left > 0 && !revealed) raf = requestAnimationFrame(tick);
+  if (left > 0 && !revealed && !paused) raf = requestAnimationFrame(tick);
 }
+function setStop(on) {
+  if (revealed || cur < 0) return;
+  if (on && !paused) { paused = performance.now(); cancelAnimationFrame(raf); tone(520, 0.25, 0.1, 'triangle'); }
+  else if (!on && paused) { t0 += performance.now() - paused; paused = 0; }
+  $('st').textContent = paused ? '▶ 계속' : '⏸ 스톱'; $('st').classList.toggle('on', !!paused); cancelAnimationFrame(raf); tick();
+}
+$('st').onclick = function () { setStop(!paused); };
 function reveal() {
-  if (revealed) return; revealed = true; cancelAnimationFrame(raf);
+  if (revealed) return; revealed = true; paused = 0; cancelAnimationFrame(raf); $('st').style.display = 'none';
   $('ch').className = 'ch rv'; $('sec').textContent = '정답: ' + (QS[cur][2] + 1) + '번 ' + QS[cur][1][QS[cur][2]]; $('exp').textContent = QS[cur][3]; $('rv').style.display = 'none'; ding();
 }
 $('rv').onclick = reveal; $('nx').onclick = next;
-addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); revealed ? next() : reveal(); } });
+addEventListener('keydown', function (e) { if (e.key === ' ') { e.preventDefault(); revealed ? next() : setStop(!paused); } else if (e.key === 'Enter') { e.preventDefault(); revealed ? next() : reveal(); } });
 next();
-window.__quiz = {count: QS.length, reveal: reveal, next: next};
+window.__quiz = {count: QS.length, reveal: reveal, next: next, stop: setStop};
 })();
 (function () { if (window.parent === window) return; var bl = document.getElementById('backLink'); function bye(e) { if (e) e.preventDefault(); window.parent.postMessage('xmasRaceClose', '*'); } bl.onclick = bye; document.addEventListener('keydown', function (e) { if (e.key === 'Escape') bye(); }); })();
 </script>
