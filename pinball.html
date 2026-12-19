@@ -51,7 +51,12 @@
     #rank li .dot{width:22px;height:22px}
     button{font-size:17px;padding:13px 10px}
   }
+  #panelBtn{position:fixed;top:10px;right:10px;z-index:8;padding:8px 12px;font-size:15px;opacity:.55;background:#0f2a1f}
+  #panelBtn:hover{opacity:1}
+  body.nopanel aside{display:none}
   @media (max-width:760px){
+    #panelBtn{display:none}
+    body.nopanel aside{display:flex}
     html,body{overflow:auto}
     #app{flex-direction:column;height:auto;align-items:center}
     aside{width:100%;max-width:520px}
@@ -60,6 +65,7 @@
 </style>
 </head>
 <body>
+<button id="panelBtn" title="순위·버튼 열기/닫기">☰ 순위·메뉴</button>
 <div id="app">
   <div id="stage">
     <canvas id="cv"></canvas>
@@ -545,9 +551,11 @@ function resize() {
   dpr = window.devicePixelRatio || 1;
   const mobile = innerWidth <= 760;
   const wide = !mobile && innerWidth >= 1100 && innerWidth / innerHeight >= 4 / 3;
-  const availW = mobile ? innerWidth - 24 : innerWidth - 300 - (wide ? 32 : 40);
+  let availW = mobile ? innerWidth - 24 : innerWidth - 300 - (wide ? 32 : 40);
   const availH = mobile ? innerHeight * 0.72 : innerHeight - (wide ? 20 : 28);
-  const VIEW = wide ? 720 : 950;
+  const noPanel = !mobile && document.body.classList.contains('nopanel');
+  const VIEW = noPanel ? 600 : wide ? 720 : 950;
+  if (noPanel) availW = innerWidth - 24;
   let cw, ch;
   const TW = W + 2 * GUT;
   if (camMode === 'all') { ch = availH; cw = Math.min(availW, ch * TW / H * 1.0); ch = cw * H / TW; }
@@ -557,6 +565,16 @@ function resize() {
   scale = cw / (W + 2 * GUT); viewH = ch / scale;
 }
 addEventListener('resize', resize);
+(function () {
+  let hide = innerWidth >= 1100 && innerWidth / innerHeight >= 4 / 3;
+  try { const v = localStorage.getItem('xmasPanelHidden'); if (v !== null) hide = v === '1'; } catch (e) {}
+  if (hide) document.body.classList.add('nopanel');
+  document.getElementById('panelBtn').onclick = function () {
+    const h = document.body.classList.toggle('nopanel');
+    try { localStorage.setItem('xmasPanelHidden', h ? '1' : '0'); } catch (e) {}
+    resize();
+  };
+})();
 
 // ---------- draw ----------
 function pathBody(b) {
