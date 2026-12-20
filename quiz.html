@@ -15,7 +15,7 @@ main{position:fixed;inset:0;display:flex;flex-direction:column;align-items:cente
 h1{margin:0;font-family:"XiTitle",Georgia,serif;font-size:clamp(26px,5vh,70px);background:linear-gradient(180deg,#fff8d6,#f7d77a 45%,#d49b2a 70%,#fff0b3);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 6px #000a)}
 .no{font-size:clamp(16px,3vh,40px);color:#ffd166;font-weight:900}
 .q{font-size:clamp(26px,6.5vh,92px);font-weight:900;text-align:center;line-height:1.3;text-shadow:0 4px 10px #0008;max-width:90vw;word-break:keep-all}
-.ch{display:grid;grid-template-columns:1fr 1fr;gap:2vh 2vw;width:min(92vw,170vh)}
+.ch.two{grid-template-columns:1fr 1fr}.ch{display:grid;grid-template-columns:1fr 1fr;gap:2vh 2vw;width:min(92vw,170vh)}
 .ch div{display:flex;align-items:center;gap:1.5vw;padding:2vh 2vw;border-radius:2vh;background:#ffffff14;border:4px solid #ffffff30;font-size:clamp(20px,5vh,72px);font-weight:900;transition:all .4s;word-break:keep-all}
 .ch div b{flex:none;width:1.6em;height:1.6em;border-radius:50%;display:grid;place-items:center;font-size:.8em}
 .ch div:nth-child(1) b{background:#d62d45}.ch div:nth-child(2) b{background:#2f7fd0}.ch div:nth-child(3) b{background:#2f9e5a}.ch div:nth-child(4) b{background:#e0a21c}
@@ -44,6 +44,7 @@ h1{margin:0;font-family:"XiTitle",Georgia,serif;font-size:clamp(26px,5vh,70px);b
 (function () {
 // Each question: [question, [4 choices], index of the answer, short note]. Replace or add questions here.
 var QS = [
+  // 📖 성경 퀴즈 (4지선다): [문제, [보기 4개], 정답 번호(0부터), 설명]
   ['예수님이 태어나신 마을은?', ['나사렛', '베들레헴', '예루살렘', '가버나움'], 1, '누가복음 2:4-7'],
   ['예수님이 자라신 마을은?', ['나사렛', '여리고', '베들레헴', '가나'], 0, '누가복음 2:39-40'],
   ['마리아가 아기 예수님을 처음 뉘인 곳은?', ['침대', '바구니', '구유', '배'], 2, '누가복음 2:7'],
@@ -65,24 +66,51 @@ var QS = [
   ['마태복음 1장 예수님 족보에 맨 처음 나오는 사람은?', ['아담', '노아', '아브라함', '다윗'], 2, '마태복음 1:1-2'],
   ['"예수"라는 이름을 지은 이유는? "자기 백성을 ○에서 구원할 자"', ['죄', '적', '어둠', '가난'], 0, '마태복음 1:21'],
   ['크리스마스 전 4주 동안 예수님 오심을 기다리는 기간은?', ['사순절', '대림절', '부활절', '오순절'], 1, '대림절(강림절)'],
-  ['캐럴 "고요한 밤 거룩한 밤"이 처음 만들어진 나라는?', ['영국', '미국', '오스트리아', '이탈리아'], 2, '1818년 오스트리아 오베른도르프'],
-  ['크리스마스 꽃으로 불리는 빨간 잎의 포인세티아 원산지는?', ['멕시코', '네덜란드', '일본', '이집트'], 0, '멕시코'],
-  ['Christmas의 "Christ"(그리스도)의 뜻은?', ['기름 부음 받은 자', '왕의 아들', '빛', '목자'], 0, '히브리어 "메시아"와 같은 뜻']
-  ['[넌센스] 세상에서 가장 추운 바다는?', null, '썰렁해', ''],
-  ['[넌센스] 왕이 넘어지면?', null, '킹콩', ''],
-  ['[넌센스] 바나나가 웃으면?', null, '바나나킥', ''],
-  ['[넌센스] 세상에서 가장 빠른 닭은?', null, '후다닭', ''],
-  ['[넌센스] 자동차를 톡 치면?', null, '카톡', ''],
-  ['[넌센스] 소가 노래하면?', null, '소송', ''],
-  ['[넌센스] 눈사람이 제일 싫어하는 계절은?', null, '여름', ''],
-  ['[넌센스] 세상에서 가장 쉬운 숫자는?', null, '190,000 (십구만 → 쉽구만)', ''],
-  ['[넌센스] 오리가 얼면?', null, '언덕 (언 duck)', ''],
-  ['[넌센스] 미소의 반대말은?', null, '당기소', ''],
-  ['[넌센스] 아몬드가 죽으면?', null, '다이아몬드', ''],
-  ['[넌센스] 신발이 화가 나면?', null, '신발끈', ''],
+  ['천사가 목자들에게 알려 준 "표적"은?', ['강보에 싸여 구유에 누인 아기', '별 아래 잠든 아기', '황금 요람의 아기', '성전에 있는 아기'], 0, '누가복음 2:12'],
+  ['예수님이 태어나실 때, 여관에 무엇이 없었을까?', ['있을 곳(방)', '음식', '물', '등불'], 0, '누가복음 2:7'],
+  ['Christmas의 "Christ"(그리스도)의 뜻은?', ['기름 부음 받은 자', '왕의 아들', '빛', '목자'], 0, '히브리어 "메시아"와 같은 뜻'],
+  // 🤪 넌센스 (주관식): [문제, null, 정답, 설명]
+  ['세상에서 가장 추운 바다는?', null, '썰렁해', ''],
+  ['왕이 넘어지면?', null, '킹콩', ''],
+  ['바나나가 웃으면?', null, '바나나킥', ''],
+  ['세상에서 가장 빠른 닭은?', null, '후다닭', ''],
+  ['자동차를 톡 치면?', null, '카톡', ''],
+  ['소가 노래하면?', null, '소송', ''],
+  ['눈사람이 제일 싫어하는 계절은?', null, '여름', ''],
+  ['세상에서 가장 쉬운 숫자는?', null, '190,000 (십구만 → 쉽구만)', ''],
+  ['오리가 얼면?', null, '언덕 (언 duck)', ''],
+  ['미소의 반대말은?', null, '당기소', ''],
+  ['아몬드가 죽으면?', null, '다이아몬드', ''],
+  ['신발이 화가 나면?', null, '신발끈', ''],
+  ['왕이 궁에 가기 싫을 때 하는 말은?', null, '궁시렁궁시렁', ''],
+  ['세상에서 가장 가난한 왕은?', null, '최저임금', ''],
+  ['개가 사람을 가르치면?', null, '개인지도', ''],
+  ['칼이 정색하면?', null, '검정색', ''],
+  ['비가 한 시간 동안 내리면?', null, '추적60분', ''],
+  ['세상에서 가장 무서운 비는?', null, '사이비', ''],
+  // 🧠 상식 (2지선다, 대부분 찍기): [문제, [A, B], 정답(0=A, 1=B), 설명]
+  ["클레오파트라 7세가 살던 시대와 시간상 더 가까운 사건은?", ["기자 대피라미드 완공", "아폴로 11호 달 착륙"], 1, "피라미드는 클레오파트라보다 약 2,500년 전, 달 착륙은 약 2,000년 후"],
+  ["다음 중 식물학적으로 장과(베리)에 해당하는 과일은?", ["딸기", "바나나"], 1, "바나나는 베리, 딸기는 베리가 아니에요"],
+  ["빈센트 반 고흐와 파블로 피카소가 둘 다 살아 있던 시기가 있었을까?", ["있었다", "없었다"], 0, "피카소 1881년생, 고흐 1890년 사망"],
+  ["양궁에서 화살이 두 점수 구역의 경계선에 걸치면 몇 점을 줄까?", ["낮은 쪽 점수", "높은 쪽 점수"], 1, "선에 닿으면 높은 점수"],
+  ["옥스퍼드 대학교와 아즈텍 제국(테노치티틀란) 중 먼저 생긴 것은?", ["옥스퍼드 대학교", "아즈텍 제국"], 0, "옥스퍼드 1096년 무렵, 테노치티틀란 1325년"],
+  ["지구에 먼저 나타난 것은?", ["상어", "나무"], 0, "상어 약 4억 5천만 년 전, 나무 약 3억 8천만 년 전"],
+  ["문어의 심장은 몇 개일까?", ["1개", "3개"], 1, "심장이 3개!"],
+  ["금성에서 더 긴 것은?", ["금성의 하루(자전)", "금성의 1년(공전)"], 0, "하루 약 243일, 1년 약 225일"],
+  ["바나나 \"나무\"는 식물학적으로 무엇일까?", ["나무", "풀"], 1, "세계에서 가장 큰 풀 중 하나"],
+  ["땅콩은 식물학적으로 무엇일까?", ["견과류", "콩"], 1, "콩과 식물의 씨앗"],
+  ["스코틀랜드의 국가 동물은?", ["사슴", "유니콘"], 1, "진짜로 유니콘!"],
+  ["웜뱃의 똥은 어떤 모양일까?", ["동그란 모양", "정육면체"], 1, "네모난 똥을 싸요"],
+  ["대피라미드가 지어질 때 지구에 매머드가 살아 있었을까?", ["살아 있었다", "이미 멸종했다"], 0, "북극해 랭겔섬에 기원전 2000년 무렵까지 살았어요"],
+  ["기린과 사람 중 목뼈 개수가 더 많은 쪽은?", ["기린", "둘 다 같다"], 1, "둘 다 7개"],
+  ["달팽이에게 이빨이 있을까?", ["있다", "없다"], 0, "수천 개의 작은 이빨이 있어요"],
+  ["번개는 같은 곳에 두 번 칠 수 있을까?", ["있다", "없다"], 0, "높은 건물은 1년에 수십 번도 맞아요"],
+  ["바닥(해저)부터 잰 높이가 더 높은 산은?", ["에베레스트산", "마우나케아산"], 1, "마우나케아는 해저부터 약 1만 m"],
+  ["펭귄에게 무릎이 있을까?", ["있다", "없다"], 0, "몸 안에 숨어 있어요"],
 ];
 var $ = function (id) { return document.getElementById(id); }, LIM = 15;
-var used = []; try { used = JSON.parse(localStorage.getItem('xmasQuizUsed4') || '[]'); } catch (e) {}
+var UKEY = 'xmasQuizUsed5', qn = 0; function kind(q) { return !q[1] ? 1 : q[1].length === 2 ? 2 : 0; }
+var used = []; try { used = JSON.parse(localStorage.getItem(UKEY) || '[]'); } catch (e) {}
 var cur = -1, t0 = 0, raf = 0, revealed = false, paused = 0, lastSec = -1;
 var soundOn = true; try { soundOn = localStorage.getItem('xmasRaceSnd') !== 'off'; } catch (e) {}
 var AC = null; function A() { if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} return AC; }
@@ -91,16 +119,17 @@ function ding() { [784, 988, 1319].forEach(function (f, i) { setTimeout(function
 $('sndBtn').textContent = soundOn ? '🔊' : '🔇';
 $('sndBtn').onclick = function () { soundOn = !soundOn; try { localStorage.setItem('xmasRaceSnd', soundOn ? 'on' : 'off'); } catch (e) {} $('sndBtn').textContent = soundOn ? '🔊' : '🔇'; };
 function next() {
-  var pool = QS.map(function (_, i) { return i; }).filter(function (i) { return used.indexOf(i) < 0; });
-  if (!pool.length) { used = []; pool = QS.map(function (_, i) { return i; }); }
+  var ty = used.length % 3, ofType = QS.map(function (_, i) { return i; }).filter(function (i) { return kind(QS[i]) === ty; });
+  var pool = ofType.filter(function (i) { return used.indexOf(i) < 0; });
+  if (!pool.length) { used = used.filter(function (i) { return kind(QS[i]) !== ty; }); pool = ofType; }
   cur = pool[Math.floor(Math.random() * pool.length)]; used.push(cur);
-  try { localStorage.setItem('xmasQuizUsed4', JSON.stringify(used)); } catch (e) {}
-  var q = QS[cur]; revealed = false; lastSec = -1;
-  $('no').textContent = 'Q. ' + used.length + ' / ' + QS.length;
+  try { localStorage.setItem(UKEY, JSON.stringify(used)); } catch (e) {}
+  var q = QS[cur]; revealed = false; lastSec = -1; qn++;
+  $('no').textContent = 'Q' + qn + ' · ' + ['📖 성경 퀴즈 · 4지선다', '🤪 넌센스 퀴즈 · 주관식', '🧠 상식 퀴즈 · 2지선다'][ty];
   $('q').textContent = q[0]; $('exp').textContent = ''; $('ans').style.display = 'none';
   $('ch').className = 'ch'; $('ch').innerHTML = '';
   $('ch').style.display = q[1] ? '' : 'none';
-  (q[1] || []).forEach(function (c, i) { var d = document.createElement('div'); d.innerHTML = '<b>' + (i + 1) + '</b><span></span>'; d.lastChild.textContent = c; if (i === q[2]) d.className = 'ok'; $('ch').appendChild(d); });
+  (q[1] || []).forEach(function (c, i) { var d = document.createElement('div'); d.innerHTML = '<b>' + (q[1].length === 2 ? 'AB'[i] : i + 1) + '</b><span></span>'; d.lastChild.textContent = c; if (i === q[2]) d.className = 'ok'; $('ch').appendChild(d); });
   paused = 0; $('st').style.display = ''; $('st').textContent = '⏸ 스톱'; $('st').classList.remove('on');
   $('rv').style.display = ''; t0 = performance.now(); cancelAnimationFrame(raf); tick();
 }
@@ -120,7 +149,7 @@ function setStop(on) {
 $('st').onclick = function () { setStop(!paused); };
 function reveal() {
   if (revealed) return; revealed = true; paused = 0; cancelAnimationFrame(raf); $('st').style.display = 'none';
-  $('ch').className = 'ch rv'; var q = QS[cur]; $('sec').textContent = q[1] ? '정답: ' + (q[2] + 1) + '번 ' + q[1][q[2]] : ''; $('exp').textContent = q[3]; if (!q[1]) { $('ans').textContent = q[2]; $('ans').style.display = ''; } $('rv').style.display = 'none'; ding();
+  $('ch').className = 'ch rv'; var q = QS[cur]; $('sec').textContent = q[1] ? '정답: ' + (q[1].length === 2 ? 'AB'[q[2]] : (q[2] + 1) + '번') + ' ' + q[1][q[2]] : ''; $('exp').textContent = q[3]; if (!q[1]) { $('ans').textContent = q[2]; $('ans').style.display = ''; } $('rv').style.display = 'none'; ding();
 }
 $('rv').onclick = reveal; $('nx').onclick = next;
 addEventListener('keydown', function (e) { if (e.key === ' ') { e.preventDefault(); revealed ? next() : setStop(!paused); } else if (e.key === 'Enter') { e.preventDefault(); revealed ? next() : reveal(); } });
