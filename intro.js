@@ -1,7 +1,7 @@
 /* 오프닝 애니메이션 (opening intro) for Christmas Battle — v2.
    Snowy mountains + church at night. Fireworks burst and the 26 party faces fly out, the title appears,
    then it keeps going until "파티 시작": faces rain down both sides, little characters with the faces walk by
-   (snowball fight, high-five, sled, dance, conga…), and fireworks go off now and then. BGM: /intro-bgm.mp3.
+   (gift exchange, high-five, sled, dance, conga…), and fireworks go off now and then. BGM: /intro-bgm.mp3.
    Faces are shown only where the party list was unlocked (localStorage xmasPw); otherwise Christmas ornaments.
    Everything is drawn as a pure function of time t (ms), so any moment can be rendered with __xmasIntro.seek(t). */
 (function () {
@@ -322,6 +322,14 @@
   var SK = 8600, SKITS = 12, ORDER = [0, 6, 1, 9, 2, 7, 3, 10, 4, 8, 5, 11];
   function skitAt(t, back) { if (t < T_WALK) return null; var k = Math.floor((t - T_WALK) / SK) - (back || 0); if (k < 0) return null; return {k: k, tau: t - T_WALK - k * SK, type: ORDER[k % SKITS], dir: k % 2 ? -1 : 1}; }
   function fid(k, j) { return (k * 5 + j * 9 + 3) % N; }
+  var AGE = {}; // 20대 / 30대 / 40대, so the sled is always pulled by someone younger than the rider
+  [['고영준 강성민 오민진 김도헌 최윤미 최윤진 고영찬 임예을', 2], ['임가을 박세원 박병도 이은총 이승현 송재승 홍성철 김경희', 3], ['김인걸 홍성혜 김은진 현세은 허원강 송경선 오승환 한지애 이재욱 김보경', 4]].forEach(function (g) { g[0].split(' ').forEach(function (n) { AGE[n] = g[1]; }); });
+  function ageOf(i) { return names && AGE[names[i]] || 0; }
+  function sledPair(k) {
+    if (!names) return [fid(k, 0), fid(k, 1)];
+    for (var a = 0; a < 12; a++) for (var b = 0; b < 12; b++) { var p = fid(k + a, 0), r = fid(k + b, 1); if (p !== r && ageOf(p) && ageOf(p) < ageOf(r)) return [p, r]; }
+    return [fid(k, 0), fid(k, 1)];
+  }
   /* returns {act, fx, ev}; ev = [[absolute ms, sound]] */
   function skit(t, back) {
     var s = skitAt(t, back); if (!s) return null;
@@ -333,26 +341,25 @@
       var p = v * tau, wave = Math.abs(X(p - U * 1.3) - W / 2) < U * 2;
       act.push(walkA(p, fid(k, 0), 'red', {carry: 'gift', armsFwd: true}));
       act.push(walkA(p - U * 1.3, fid(k, 1), 'green', {armUp: wave}));
-    } else if (s.type === 1) { // snowball fight
-      var gap = U * 2.8, ts = (W * 0.42 + m) / v, th = ts + 650, pA, pB;
-      pB = tau < ts ? v * tau : tau < ts + 900 ? v * ts : v * (tau - 900);
-      pA = tau < th ? v * tau + gap : v * th + gap + 2.3 * v * (tau - th);
-      var hitA = tau > th && tau < th + 500;
-      act.push(walkA(pA, fid(k, 0), 'green', {hop: tau > th ? Math.abs(Math.sin((tau - th) / 90)) * U * 0.25 : 0, headRot: hitA ? Math.sin((tau - th) / 40) * 0.4 : 0, squash: hitA ? 0.14 * (1 - (tau - th) / 500) : 0}));
-      act.push(walkA(pB, fid(k, 1), 'sweater', {walk: !(tau > ts && tau < ts + 900), armUp: tau > ts && tau < ts + 250}));
-      ev.push([base + ts + 200, 'throwS'], [base + th, 'hit']);
-      if (tau > ts + 200 && tau < th) fx.push(['ball', (tau - ts - 200) / (th - ts - 200), X(v * ts) + d * U * 0.3, yg - U * 1.3, X(v * th + gap), yg - U * 1.5]);
-      if (tau > th) fx.push(['pop', '퍽!', X(v * th + gap), yg - U * 2.0, (tau - th) / 800, '#ffffff']);
+    } else if (s.type === 1) { // gift exchange: meet in the middle, swap presents, happy hop
+      var tx1 = (W / 2 + m - U * 0.5) / v, dx1 = tau - tx1, meet = dx1 > 0 && dx1 < 1600, px = v * Math.min(tau, tx1) + v * Math.max(0, dx1 - 1600), swapQ = clamp(dx1 / 600, 0, 1);
+      [0, 1].forEach(function (j) {
+        var dj = j ? -1 : 1;
+        act.push({x: j ? W + m - px : -m + px, face: fid(k, j), cost: j ? 'sweater' : 'green', dir: dj, phase: px / (U * 0.14), walk: !meet, carry: (dx1 < 0 || dx1 > 600) ? 'gift' : null, armsFwd: dx1 < 0 || dx1 > 600, armUp: dx1 > 700 && dx1 < 1600, hop: dx1 > 700 && dx1 < 1600 ? Math.abs(Math.sin((dx1 - 700) / 150 + j)) * U * 0.25 : 0});
+        if (dx1 > 0 && dx1 < 600) { var ox = j ? W + m - px : -m + px, oo = j ? -m + px : W + m - px, gx0 = ox + dj * U * 0.47, gx1 = oo - dj * U * 0.47; fx.push(['giftfly', gx0 + (gx1 - gx0) * swapQ, yg - U * 0.85 - Math.sin(Math.PI * swapQ) * U * (j ? 1.4 : 0.9), j]); }
+      });
+      if (dx1 > 650) { fx.push(['pop', '고마워!', W / 2, yg - U * 2.6, (dx1 - 650) / 1300, '#ffe9a8']); for (var hI2 = 0; hI2 < 6; hI2++) { var hp2 = (dx1 - 650 - hI2 * 150) / 1200; if (hp2 > 0 && hp2 < 1) fx.push(['heart', W / 2 + Math.sin(hI2 * 2.3) * U * 1.2, yg - U * 1.8 - hp2 * U * 1.4, hp2, 0, '♥']); } }
+      ev.push([base + tx1 + 50, 'throwS'], [base + tx1 + 650, 'sparkle']);
     } else if (s.type === 2) { // high five in the middle
       var tm = (W / 2 + m - U * 0.45) / v, stop = tau > tm && tau < tm + 800, pp = v * Math.min(tau, tm) + v * Math.max(0, tau - tm - 800);
       act.push({x: -m + pp, face: fid(k, 0), cost: 'red', dir: 1, phase: pp / (U * 0.14), walk: !stop, armUp: stop});
       act.push({x: W + m - pp, face: fid(k, 1), cost: 'sheep', dir: -1, phase: pp / (U * 0.14), walk: !stop, armUp: stop});
       ev.push([base + tm + 180, 'clap']);
       if (tau > tm + 150) fx.push(['pop', '짝!', W / 2, yg - U * 2.3, (tau - tm - 150) / 900]);
-    } else if (s.type === 3) { // a friend pulls another on a sled
-      var ps = v * 1.25 * tau;
-      act.push(walkA(ps, fid(k, 0), 'deer', {phase: ps / (U * 0.1)}));
-      fx.push(['sled', X(ps - U * 1.7), fid(k, 1), d, X(ps) - d * U * 0.15]);
+    } else if (s.type === 3) { // a friend pulls another on a sled; the one pulling is always from a younger age group
+      var ps = v * 1.25 * tau, pr = sledPair(k);
+      act.push(walkA(ps, pr[0], 'deer', {phase: ps / (U * 0.1)}));
+      fx.push(['sled', X(ps - U * 1.7), pr[1], d, X(ps) - d * U * 0.15]);
       for (var q = 0; q < 5; q++) ev.push([base + q * 1500, 'bells']);
     } else if (s.type === 4) { // two friends stop and dance
       var tsd = (W / 2 + m - U * 0.2) / v, dance = tau > tsd && tau < tsd + 2800, pd = v * Math.min(tau, tsd) + v * Math.max(0, tau - tsd - 2800), dt = tau - tsd;
@@ -446,6 +453,7 @@
       if (f[0] === 'pop') bubble(f[1], f[2], f[3], f[4], f[5]);
       if (f[0] === 'heart') { cx.save(); cx.globalAlpha = 1 - f[3]; cx.fillStyle = ['#ff4d6d', '#ffd166', '#7ee8a5'][f[4] % 3]; cx.font = (U * 0.45) + 'px sans-serif'; cx.textAlign = 'center'; cx.fillText(f[5] || (f[4] % 2 ? '♥' : '♪'), f[1], f[2]); cx.restore(); }
       if (f[0] === 'candle') { cx.fillStyle = '#fff7e0'; cx.fillRect(f[1] - U * 0.045, f[2] - U * 0.3, U * 0.09, U * 0.3); var fl = 1 + 0.15 * Math.sin(f[3] / 60) + 0.1 * Math.sin(f[3] / 23); cx.save(); cx.globalCompositeOperation = 'lighter'; var g2 = cx.createRadialGradient(f[1], f[2] - U * 0.38, 0, f[1], f[2] - U * 0.38, U * 0.45); g2.addColorStop(0, 'rgba(255,200,90,.55)'); g2.addColorStop(1, 'rgba(255,200,90,0)'); cx.fillStyle = g2; cx.fillRect(f[1] - U * 0.45, f[2] - U * 0.83, U * 0.9, U * 0.9); cx.restore(); cx.fillStyle = '#ffcf4d'; cx.beginPath(); cx.ellipse(f[1], f[2] - U * 0.38, U * 0.05, U * 0.09 * fl, 0, 0, 7); cx.fill(); cx.fillStyle = '#fff'; cx.beginPath(); cx.ellipse(f[1], f[2] - U * 0.36, U * 0.022, U * 0.04, 0, 0, 7); cx.fill(); }
+      if (f[0] === 'giftfly') { cx.save(); cx.translate(f[1], f[2]); cx.fillStyle = f[3] ? '#1e8f4e' : '#d7263d'; cx.fillRect(-U * 0.22, -U * 0.2, U * 0.44, U * 0.38); cx.fillStyle = '#f2c94c'; cx.fillRect(-U * 0.04, -U * 0.2, U * 0.08, U * 0.38); cx.fillRect(-U * 0.22, -U * 0.05, U * 0.44, U * 0.08); cx.restore(); }
       if (f[0] === 'star') { cx.fillStyle = '#ffe066'; cx.font = (U * 0.3) + 'px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('★', f[1], f[2]); }
       if (f[0] === 'bigstar') drawStar(f[1], f[2], U * 0.28);
       if (f[0] === 'phone') { cx.fillStyle = '#222'; rrect(f[1] - U * 0.09, f[2] - U * 0.15, U * 0.18, U * 0.3, U * 0.04); cx.fillStyle = '#7fd3ff'; cx.fillRect(f[1] - U * 0.06, f[2] - U * 0.11, U * 0.12, U * 0.2); }
