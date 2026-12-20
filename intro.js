@@ -325,6 +325,7 @@
   var AGE = {}; // 20대 / 30대 / 40대, so the sled is always pulled by someone younger than the rider
   [['고영준 강성민 오민진 김도헌 최윤미 최윤진 고영찬 임예을', 2], ['임가을 박세원 박병도 이은총 이승현 송재승 홍성철 김경희', 3], ['김인걸 홍성혜 김은진 현세은 허원강 송경선 오승환 한지애 이재욱 김보경', 4]].forEach(function (g) { g[0].split(' ').forEach(function (n) { AGE[n] = g[1]; }); });
   function ageOf(i) { return names && AGE[names[i]] || 0; }
+  /* [younger, older]: the younger one always takes the sled-pulling, snowman-costume and slipping parts */
   function sledPair(k) {
     if (!names) return [fid(k, 0), fid(k, 1)];
     for (var a = 0; a < 12; a++) for (var b = 0; b < 12; b++) { var p = fid(k + a, 0), r = fid(k + b, 1); if (p !== r && ageOf(p) && ageOf(p) < ageOf(r)) return [p, r]; }
@@ -348,8 +349,7 @@
         act.push({x: j ? W + m - px : -m + px, face: fid(k, j), cost: j ? 'sweater' : 'green', dir: dj, phase: px / (U * 0.14), walk: !meet, carry: (dx1 < 0 || dx1 > 600) ? 'gift' : null, armsFwd: dx1 < 0 || dx1 > 600, armUp: dx1 > 700 && dx1 < 1600, hop: dx1 > 700 && dx1 < 1600 ? Math.abs(Math.sin((dx1 - 700) / 150 + j)) * U * 0.25 : 0});
         if (dx1 > 0 && dx1 < 600) { var ox = j ? W + m - px : -m + px, oo = j ? -m + px : W + m - px, gx0 = ox + dj * U * 0.47, gx1 = oo - dj * U * 0.47; fx.push(['giftfly', gx0 + (gx1 - gx0) * swapQ, yg - U * 0.85 - Math.sin(Math.PI * swapQ) * U * (j ? 1.4 : 0.9), j]); }
       });
-      if (dx1 > 650) { fx.push(['pop', '고마워!', W / 2, yg - U * 2.6, (dx1 - 650) / 1300, '#ffe9a8']); for (var hI2 = 0; hI2 < 6; hI2++) { var hp2 = (dx1 - 650 - hI2 * 150) / 1200; if (hp2 > 0 && hp2 < 1) fx.push(['heart', W / 2 + Math.sin(hI2 * 2.3) * U * 1.2, yg - U * 1.8 - hp2 * U * 1.4, hp2, 0, '♥']); } }
-      ev.push([base + tx1 + 50, 'throwS'], [base + tx1 + 650, 'sparkle']);
+      ev.push([base + tx1 + 50, 'throwS'], [base + tx1 + 650, 'bells']);
     } else if (s.type === 2) { // high five in the middle
       var tm = (W / 2 + m - U * 0.45) / v, stop = tau > tm && tau < tm + 800, pp = v * Math.min(tau, tm) + v * Math.max(0, tau - tm - 800);
       act.push({x: -m + pp, face: fid(k, 0), cost: 'red', dir: 1, phase: pp / (U * 0.14), walk: !stop, armUp: stop});
@@ -365,7 +365,7 @@
       var tsd = (W / 2 + m - U * 0.2) / v, dance = tau > tsd && tau < tsd + 2800, pd = v * Math.min(tau, tsd) + v * Math.max(0, tau - tsd - 2800), dt = tau - tsd;
       [0, 1].forEach(function (j) {
         var sn = Math.sin(dt / 220 + j * 1.57);
-        act.push(walkA(pd - j * U * 1.2, fid(k, j), j ? 'gold' : 'snow', {walk: !dance, hop: dance ? Math.abs(sn) * U * 0.35 : 0, armUp: dance && sn > 0, headRot: dance ? Math.sin(dt / 180 + j) * 0.3 : 0, scaleX: dance && Math.floor(dt / 700) % 2 ? -1 : 1}));
+        act.push(walkA(pd - j * U * 1.2, sledPair(k)[j], j ? 'gold' : 'snow', {walk: !dance, hop: dance ? Math.abs(sn) * U * 0.35 : 0, armUp: dance && sn > 0, headRot: dance ? Math.sin(dt / 180 + j) * 0.3 : 0, scaleX: dance && Math.floor(dt / 700) % 2 ? -1 : 1}));
       });
       if (dance) for (var hI = 0; hI < 9; hI++) { var hp = (dt - hI * 300) / 1400; if (hp > 0 && hp < 1) fx.push(['heart', X(pd - U * 0.6) + Math.sin(hI * 2.1) * U * 0.8, yg - U * 2 - hp * U * 1.6, hp, hI]); }
       for (var hb = 0; hb < 12; hb++) ev.push([base + tsd + hb * 230, 'hop']);
@@ -391,8 +391,8 @@
       var pA2 = dI < 0 ? v * tau : dI < 2600 ? pI + U * 0.3 * clamp(dI / 350, 0, 1) : pI + U * 0.3 + v * (dI - 2600);
       var tB = (pI + U * 0.4) / v, pB2 = tau < tB ? v * tau - U * 1.7 : tau < tI + 2600 ? pI - U * 1.3 : pI - U * 1.3 + v * (dI - 2600);
       fx.push(['ice', X(pI + U * 0.1), yg, clamp(tau / 400, 0, 1) * clamp((tI + 4200 - tau) / 500, 0, 1)]);
-      act.push(walkA(pA2, fid(k, 0), 'green', {walk: !down, rot: -d * ang, armUp: dI > 0 && dI < 350, headRot: dI > 400 && dI < 1900 ? Math.sin(dI / 120) * 0.25 : 0}));
-      act.push(walkA(pB2, fid(k, 1), 'sweater', {walk: !(tau > tB && dI < 2600), armsFwd: tau > tB && dI < 2600}));
+      act.push(walkA(pA2, sledPair(k)[0], 'green', {walk: !down, rot: -d * ang, armUp: dI > 0 && dI < 350, headRot: dI > 400 && dI < 1900 ? Math.sin(dI / 120) * 0.25 : 0}));
+      act.push(walkA(pB2, sledPair(k)[1], 'sweater', {walk: !(tau > tB && dI < 2600), armsFwd: tau > tB && dI < 2600}));
       if (dI > 350 && dI < 1900) for (var st = 0; st < 3; st++) { var sa = dI / 260 + st * 2.094; fx.push(['star', X(pA2) - d * U * 1.35 + Math.cos(sa) * U * 0.45, yg - U * 0.55 + Math.sin(sa) * U * 0.15]); }
       if (dI > 300) fx.push(['pop', '꽈당!', X(pI) - d * U * 0.6, yg - U * 2.0, (dI - 300) / 900, '#bfe8ff']);
       ev.push([base + tI, 'slip']);
@@ -413,8 +413,8 @@
       fx.push(['tree', tx, yg, clamp(tau / 500, 0, 1) * clamp((tt2 + 4800 - tau) / 600, 0, 1), lit ? tau : -1, dt2]);
       var hx = X(py) + d * U * 0.55, hy = hold ? yg - U * 1.25 : yg - U * 0.95, starQ = clamp((dt2 - 300) / 500, 0, 1);
       if (dt2 < 800) fx.push(['bigstar', hx + (tx - hx) * starQ, hy + (yg - U * 2.45 - hy) * starQ, 1]);
-      act.push(walkA(py, fid(k, 0), 'snow', {walk: !hold, armUp: hold && dt2 < 900}));
-      act.push(walkA(py - U * 1.3, fid(k, 1), 'red', {walk: !hold, armUp: lit && hold, hop: lit && hold ? Math.abs(Math.sin(dt2 / 170)) * U * 0.2 : 0}));
+      act.push(walkA(py, sledPair(k)[0], 'snow', {walk: !hold, armUp: hold && dt2 < 900}));
+      act.push(walkA(py - U * 1.3, sledPair(k)[1], 'red', {walk: !hold, armUp: lit && hold, hop: lit && hold ? Math.abs(Math.sin(dt2 / 170)) * U * 0.2 : 0}));
       if (dt2 > 950) fx.push(['pop', '반짝!', tx, yg - U * 3.2, (dt2 - 950) / 1000, '#fff2a8']);
       ev.push([base + tt2 + 950, 'sparkle']);
     } else if (s.type === 11) { // ice skating pair, with a spin in the middle
@@ -428,7 +428,7 @@
       ev.push([base + ts2, 'sparkle']);
     } else { // conga line
       var pc = v * 0.9 * tau;
-      ['snow', 'red', 'green', 'sheep'].forEach(function (c, j) {
+      ['gold', 'red', 'green', 'sheep'].forEach(function (c, j) {
         act.push(walkA(pc - j * U * 1.0, fid(k, j), c, {hop: Math.abs(Math.sin(tau / 200 + j * 0.8)) * U * 0.15, armsFwd: j > 0, armUp: j === 0}));
       });
     }
