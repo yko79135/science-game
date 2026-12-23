@@ -101,8 +101,8 @@
   var RISE = 650, AMB = 2600, FW_SHAPES = [0, 2, 1, 4, 3, 0, 1, 2, 3, 4];
   function fw(i) {
     if (i < 3) return INTRO_FW[i];
-    var side = i % 2;
-    return {L: T_AMB + (i - 3) * AMB, x: side ? .58 + .27 * hash(i, 1) : .15 + .27 * hash(i, 1), y: .08 + .14 * hash(i, 2), hue: Math.floor(hash(i, 3) * 360), faces: null};
+    var side = i % 2, k = framed(); // inside the round frame: nearer the middle, so the bursts are seen whole
+    return {L: T_AMB + (i - 3) * AMB, x: side ? .58 + (k ? .2 : .27) * hash(i, 1) : (k ? .22 : .15) + (k ? .2 : .27) * hash(i, 1), y: (k ? .15 : .08) + .14 * hash(i, 2), hue: Math.floor(hash(i, 3) * 360), faces: null};
   }
   function lastFw(t) { return t < T_AMB ? 2 : 3 + Math.floor((t - T_AMB) / AMB); }
   function drawFireworks(t) {
@@ -335,7 +335,7 @@
   /* returns {act, fx, ev}; ev = [[absolute ms, sound]] */
   function skit(t, back) {
     var s = skitAt(t, back); if (!s) return null;
-    var yg = H * (framed() ? 0.862 : 0.9), m = U * 1.5, v = W / 6.2 / 1000, d = s.dir, tau = s.tau, k = s.k, base = T_WALK + k * SK;
+    var yg = H * (framed() ? 0.91 : 0.9), m = U * 1.5, v = W / 6.2 / 1000, d = s.dir, tau = s.tau, k = s.k, base = T_WALK + k * SK;
     var X = function (p) { return d > 0 ? -m + p : W + m - p; };
     var act = [], fx = [], ev = [];
     var walkA = function (p, face, cost, o) { var a = {x: X(p), face: face, cost: cost, dir: d, phase: p / (U * 0.14), walk: true}; for (var q in (o || {})) a[q] = o[q]; return a; };
@@ -595,8 +595,8 @@
     '#xi canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;border:0;border-radius:0;box-shadow:none;pointer-events:none}' +
     // round frame around the picture (user likes it); inFrame() below clips to the same oval
     '#xi canvas:first-of-type{inset:1.1vh;width:calc(100% - 2.2vh);height:calc(100% - 2.2vh);box-sizing:border-box;border:1.3vh solid #e8c47c;border-radius:50%;box-shadow:0 0 0 .8vh #8b2734,0 0 5vh #000a}' +
-    '#xi.xfr canvas:first-of-type{inset:auto;left:3.95%;top:9.55%;width:92.1%;height:82.9%;border:0;box-shadow:none}' + // painted frame (sp-frame.webp): the picture sits behind its ring
-    '#xi.xfr .xtitle{top:43%}' +
+    '#xi.xfr canvas:first-of-type{inset:auto;left:.7%;top:3.5%;width:98.5%;height:95%;border:0;box-shadow:none}' + // painted frame (sp-frame.webp): the picture sits behind its ring
+    '#xi.xfr .xtitle{top:36.5%}' +
     '#xi .xtitle{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;width:100%}' +
     '#xi .xsmall{font-family:Georgia,"Batang","Noto Serif KR",serif;font-weight:700;letter-spacing:.12em;color:#ffe9b0;text-shadow:0 2px 10px rgba(0,0,0,.8);opacity:0;margin-bottom:.2em}' +
     '#xi .xline{display:block;white-space:nowrap;line-height:1.08}' +
@@ -658,7 +658,7 @@
     U = clamp(Math.min(W, H) * 0.1, 34, 105); S = clamp(Math.min(W, H) * 0.12, 44, 130);
     root.classList.toggle('xfr', framed());
     paintBg();
-    var fs = Math.min(W * 0.085, H * 0.12) * (framed() ? 0.86 : 1);
+    var fs = Math.min(W * 0.085, H * 0.12) * (framed() ? 0.94 : 1);
     titleEl.style.fontSize = fs + 'px';
     smallEl.style.fontSize = Math.max(14, fs * 0.24) + 'px';
     subEl.style.fontSize = Math.max(11, fs * 0.19) + 'px';
@@ -676,13 +676,12 @@
   function now() { return seekT != null ? seekT : (state === 'play' ? performance.now() - t0 : -1); }
   // framed() = the painted frame (ChatGPT) fits this screen; upright phones keep the plain gold ring from the CSS
   function framed() { return W > H * 1.2 && PIC['sp-frame'].naturalWidth > 0; }
-  function inFrame(f) { var m = H * 0.024, k = framed(); cx.save(); cx.beginPath(); cx.ellipse(W / 2, H * (k ? 0.51 : 0.5), k ? W * 0.455 : W / 2 - m, k ? H * 0.402 : H / 2 - m, 0, 0, 7); cx.clip(); f(); cx.restore(); }
+  function inFrame(f) { var m = H * 0.024, k = framed(); cx.save(); cx.beginPath(); cx.ellipse(W / 2, H * (k ? 0.51 : 0.5), k ? W * 0.489 : W / 2 - m, k ? H * 0.469 : H / 2 - m, 0, 0, 7); cx.clip(); f(); cx.restore(); }
   function render(t) {
     if (!W) return;
     cx.clearRect(0, 0, W, H);
-    // the scene stays inside the round frame; fireworks and faces may come out over it, so no face is ever cut off
-    inFrame(function () { drawSnow(t, false); drawAurora(t); drawShootingStars(t); });
-    drawFireworks(t);
+    // the scene and the fireworks stay inside the round frame; only the flying and falling faces come out over it, so no face is ever cut off
+    inFrame(function () { drawSnow(t, false); drawAurora(t); drawShootingStars(t); drawFireworks(t); });
     inFrame(function () { if (!framed()) drawLights(t); if (t >= 0 && W > H) { drawSkit(t, 1); drawSkit(t); } drawSnow(t, true); });
     if (framed()) cx.drawImage(PIC['sp-frame'], 0, 0, W, H);
     if (t >= 0 && W <= H) { drawSkit(t, 1); drawSkit(t); } // phones: the oval is narrow, let people walk over its edge
