@@ -592,7 +592,7 @@
   var CSS =
     '@font-face{font-family:"XiTitle";src:url(/intro-title.woff2) format("woff2");font-weight:900;font-display:block}' +
     '#xi{position:fixed;inset:0;z-index:99999;overflow:hidden;background:#071230;color:#fff;user-select:none;-webkit-user-select:none;cursor:pointer;font-family:system-ui,sans-serif}' +
-    '#xi canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}' +
+    '#xi canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;border:0;border-radius:0;box-shadow:none;pointer-events:none}' +
     '#xi .xtitle{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;width:100%}' +
     '#xi .xsmall{font-family:Georgia,"Batang","Noto Serif KR",serif;font-weight:700;letter-spacing:.12em;color:#ffe9b0;text-shadow:0 2px 10px rgba(0,0,0,.8);opacity:0;margin-bottom:.2em}' +
     '#xi .xline{display:block;white-space:nowrap;line-height:1.08}' +
