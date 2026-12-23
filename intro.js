@@ -1,7 +1,7 @@
 /* 오프닝 애니메이션 (opening intro) for Christmas Battle — v2.
    Snowy mountains + church at night. Fireworks burst and the 26 party faces fly out, the title appears,
    then it keeps going until "파티 시작": faces rain down both sides, little characters with the faces walk by
-   (gift exchange, high-five, sled, dance, conga…), and fireworks go off now and then. BGM: /intro-bgm.mp3.
+   (gift exchange, high-five, sled, dance, conga…), and fireworks go off now and then. BGM: music.js (site-wide).
    Faces are shown only where the party list was unlocked (localStorage xmasPw); otherwise Christmas ornaments.
    Everything is drawn as a pure function of time t (ms), so any moment can be rendered with __xmasIntro.seek(t). */
 (function () {
@@ -12,7 +12,7 @@
   var T_TITLE = 3300, T_SIDE = 3700, T_WALK = 5000, T_AMB = 5600, T_SUB = 4700, T_GO = 5100;
   var root, bg, cv, cx, titleEl, smallEl, subEl, goEl, tapEl, skipEl, lockEl, letters = [];
   var sprites = null, names = null, W = 0, H = 0, U = 0, S = 0, dpr = 1;
-  var state = 'off', t0 = 0, raf = 0, seekT = null, lastSoundT = -1, bgm = null, flashA = 0;
+  var state = 'off', t0 = 0, raf = 0, seekT = null, lastSoundT = -1, flashA = 0;
 
   /* ---------- helpers ---------- */
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
@@ -96,16 +96,6 @@
     slip: function (n) { tone('sine', 900, 200, n, 0.3, 0.1); noise(n + 0.32, 0.2, 0.55, 'lowpass', 900, 200); },
     bells: function (n) { for (var i = 0; i < 5; i++) noise(n + i * 0.06, 0.08, 0.1, 'highpass', 7000); }
   };
-  function startBgm() {
-    if (!soundOn()) return;
-    try { bgm = new Audio('/intro-bgm.mp3'); bgm.loop = true; bgm.volume = clamp(vol() * 0.85, 0, 1); bgm.play().catch(function () {}); } catch (e) {}
-  }
-  function stopBgm(ms) {
-    var a = bgm; bgm = null; if (!a) return;
-    var v0 = a.volume, T0 = performance.now();
-    (function f() { var p = (performance.now() - T0) / ms; if (p >= 1) { a.pause(); return; } a.volume = v0 * (1 - p); requestAnimationFrame(f); })();
-  }
-
   /* ---------- fireworks: the 3 intro ones carry the faces; then ambient ones every 2.6 s ---------- */
   var INTRO_FW = [{L: 150, x: .3, y: .3, hue: 0, faces: [0, 9]}, {L: 650, x: .7, y: .24, hue: 130, faces: [9, 18]}, {L: 1150, x: .5, y: .2, hue: 45, faces: [18, 26]}];
   var RISE = 650, AMB = 2600, FW_SHAPES = [0, 2, 1, 4, 3, 0, 1, 2, 3, 4];
@@ -707,11 +697,11 @@
     if (state !== 'wait') return;
     state = 'play'; t0 = performance.now(); lastSoundT = -1;
     if (lockEl) lockEl.remove();
-    audio(); startBgm();
+    audio();
   }
   function finish(quick) {
     if (!root || state === 'out') return;
-    state = 'out'; stopBgm(quick ? 300 : 900);
+    state = 'out';
     var r = root, dur = quick ? 350 : 900, T0 = performance.now(), big = Math.hypot(W, H) + 10;
     (function shrink(ts) {
       var p = clamp((ts - T0) / dur, 0, 1), e = p * p;
