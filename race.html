@@ -192,7 +192,7 @@ function renderSetup() {
   });
   $('goBtn').disabled = pick[0] == null || pick[1] == null;
 }
-var GAMES = [{id: 'sled', icon: '🛷', name: '썰매 레이스', rule: '먼저 골인!'}, {id: 'fence', icon: '🤺', name: '크리스마스 펜싱', rule: '4점 먼저!'}, {id: 'snow', icon: '☃️', name: '눈싸움', rule: '체력을 0으로!'}, {id: 'skate', icon: '⛸️', name: '스케이트 레이스', rule: '네 바퀴!'}, {id: 'ski', icon: '🎿', name: '스키 점프', rule: '세 번 뛰어 합계!'}];
+var GAMES = [{id: 'sled', icon: '🛷', name: '썰매 레이스', rule: '먼저 골인!'}, {id: 'fence', icon: '🤺', name: '크리스마스 펜싱', rule: '3점 먼저!'}, {id: 'snow', icon: '☃️', name: '눈싸움', rule: '체력을 0으로!'}, {id: 'skate', icon: '⛸️', name: '스케이트 레이스', rule: '세 바퀴!'}, {id: 'ski', icon: '🎿', name: '스키 점프', rule: '두 번 뛰어 합계!'}];
 var gameSel = 'random';
 
 /* ---------- sound ---------- */
@@ -260,7 +260,7 @@ function fort(x, gy, dir) {
 }
 /* ---------- shared helpers for the five games ---------- */
 var LEAD = 5.6; // seconds of VS intro + 3-2-1 before t = 0
-var GEND = 60 - LEAD; // every game reaches its winner screen one minute after it starts
+var GEND = 40 - LEAD; // every game reaches its winner screen 40 seconds after it starts
 function lerp(a, b, p) { return a + (b - a) * p; }
 function lin(p) { return p; }
 function sm(p) { return p * p * (3 - 2 * p); }
@@ -442,7 +442,7 @@ function evState(k, tau) { var o = {rot: 0, hop: 0, spin: 0, fx: null, p: 0}; ra
 /* ---------- 썰매 레이스 ---------- */
 var SV = 10.5; // world units (U) per second
 function sledPlan() {
-  var T = GEND - 4.7, pl = race.pl = gapPlan(T, 8, 11, 1.1), mv = SV * (T - 1);
+  var T = GEND - 4.7, pl = race.pl = gapPlan(T, 5, 11, 1.1), mv = SV * (T - 1);
   pl.T = T; pl.L = mv + 0.55; pl.ramps = [0.17, 0.36, 0.55, 0.78].map(function (q) { return q * pl.L; }); pl.cave = [0.4 * pl.L, 0.52 * pl.L];
   pl.ra = T - 1.1; pl.rb = pl.ra + 3.6; pl.end = pl.rb + 2.2;
   cap(0.1, '출발! 산꼭대기에서 마을까지!', 2.4); cap(pl.cave[0] / SV + 1, '얼음 동굴로 들어갑니다!', 2.2); cap(T - 6.5, '마을이 보입니다! 마지막 직선!', 2.6); cap(T - 0.9, '거의 동시입니다!!', 3.2); cap(pl.rb, nm(pl.win) + ', 간발의 차이로 골인!', 3);
@@ -515,10 +515,10 @@ function raceBar(a, b) {
 }
 
 /* ---------- 스케이트 레이스: laps on an oval rink ---------- */
-var LAPS = 4, LV = LAPS / (GEND - 5.6);
+var LAPS = 3, LV = LAPS / (GEND - 5.6);
 function skatePlan() {
-  var T = LAPS / LV + 1, pl = race.pl = gapPlan(T, 8, 0.17, 0.018); pl.T = T; pl.ra = T - 1; pl.rb = pl.ra + 3.4; pl.end = pl.rb + 2.2;
-  cap(0.1, '출발! 네 바퀴를 먼저 돌면 승리!', 2.6); for (var i = 1; i < LAPS; i++) { var at = i / LV + 1; cue(at, i === LAPS - 1 ? 'bell' : 'tick'); if (i === LAPS - 1) cap(at, '마지막 바퀴! 종이 울립니다!', 2.6); }
+  var T = LAPS / LV + 1, pl = race.pl = gapPlan(T, 5, 0.17, 0.018); pl.T = T; pl.ra = T - 1; pl.rb = pl.ra + 3.4; pl.end = pl.rb + 2.2;
+  cap(0.1, '출발! 세 바퀴를 먼저 돌면 승리!', 2.6); for (var i = 1; i < LAPS; i++) { var at = i / LV + 1; cue(at, i === LAPS - 1 ? 'bell' : 'tick'); if (i === LAPS - 1) cap(at, '마지막 바퀴! 종이 울립니다!', 2.6); }
   cap(T - 0.8, '날 들이밀기!!', 3); cap(pl.rb, nm(pl.win) + ', 스케이트 날 하나 차이로 승리!', 3); cue(T - 0.3, 'cheer'); cue(pl.ra, 'whoosh'); return pl;
 }
 function kP(tau) { return tau <= 0 ? 0 : tau < 2 ? LV * tau * tau / 4 : tau < race.pl.T ? LV * (tau - 1) : LAPS + LV * 1.4 * (1 - Math.exp(-(tau - race.pl.T) / 1.4)); }
@@ -560,7 +560,8 @@ function skateDraw(t) {
   flash(tau - pl.T, 0.25); var lead = Math.max(pos[0], pos[1]), lap = clamp(Math.floor(lead + 0.01) + 1, 1, LAPS); hud([pos[0] > pos[1] ? '1위' : '2위', pos[0] > pos[1] ? '2위' : '1위'], lap === LAPS ? '🔔 마지막 바퀴!' : lap + ' / ' + LAPS + ' 바퀴');
   for (i = 1; i < LAPS; i++) bigText(i === LAPS - 1 ? '마지막 바퀴!' : i + 1 + '바퀴째!', H * 0.27, (t - i / LV - 1) / 1.7, i === LAPS - 1 ? '#ff8a9a' : '#fff');
 }
-/* ---------- 크리스마스 펜싱: first to 4 touches; every exchange is a different duel ---------- */
+/* ---------- 크리스마스 펜싱: first to 3 touches; every exchange is a different duel ---------- */
+var TAIL = 1.6; // seconds after each hit before the next duel
 var SLOW = 0.85; // real seconds added by slow motion around each hit
 function warp(r, hit) { var a = hit - 0.28; return r < a ? r : r < a + 0.4 + SLOW ? a + (r - a) * 0.4 / (0.4 + SLOW) : r - SLOW; }
 function unwarp(c, hit) { var a = hit - 0.28; return c < a ? c : c < a + 0.4 ? a + (c - a) * (0.4 + SLOW) / 0.4 : c + SLOW; }
@@ -574,15 +575,15 @@ var MOVES = {
   final: {hit: 9.2, cl: [3.0, 6.6, 7.0, 7.3], cap: [[0.3, '마지막 한 점! 황금 지팡이가 빛납니다!'], [3.2, '엄청난 충돌!! 땅이 흔들립니다!'], [6.4, '둘 다 물러서지 않아요!']]}
 };
 function fencePlan() {
-  var win = Math.random() < 0.5 ? 0 : 1, lose = 1 - win, ls = 2 + Math.floor(Math.random() * 2), seq = shuffle([win, win, win].concat(Array(ls).fill(lose))), t = 0.7, ex = [], sc = [0, 0], bag = [];
-  seq.push(win); // always ends on the winner's 4th touch, 4:2 or 4:3
+  var win = Math.random() < 0.5 ? 0 : 1, lose = 1 - win, ls = 1 + Math.floor(Math.random() * 2), seq = shuffle([win, win].concat(Array(ls).fill(lose))), t = 0.7, ex = [], sc = [0, 0], bag = [];
+  seq.push(win); // always ends on the winner's 3rd touch, 3:1 or 3:2
   seq.forEach(function (k, i) {
     if (!bag.length) { bag = shuffle(['rally', 'flip', 'dash', 'lock', 'air', 'dodge']); if (ex.length && bag[0] === ex[ex.length - 1].mv) bag.push(bag.shift()); }
-    var mv = i === seq.length - 1 ? 'final' : bag.shift(), M = MOVES[mv], dur = M.hit + 2.1 + SLOW; sc[k]++;
+    var mv = i === seq.length - 1 ? 'final' : bag.shift(), M = MOVES[mv], dur = M.hit + TAIL + SLOW; sc[k]++;
     ex.push({t: t, A: k, mv: mv, hit: M.hit, dur: dur, sc: sc.slice()});
     M.cl.forEach(function (c) { cue(t + unwarp(c, M.hit), mv === 'final' && c === 3 ? 'boom' : 'clang'); }); if (mv === 'flip' || mv === 'air' || mv === 'dodge') cue(t + (mv === 'air' ? 1.0 : 2.6), 'jump'); if (mv === 'dash') cue(t + 1.95, 'whoosh');
     cue(t + M.hit - 0.25, 'whoosh'); cue(t + unwarp(M.hit, M.hit), 'hit'); cue(t + unwarp(M.hit + 0.15, M.hit), 'cheer'); M.cap.forEach(function (c) { cap(t + c[0], c[1], 2.3); });
-    cap(t + unwarp(M.hit + 0.3, M.hit), mv === 'final' ? '승부가 났습니다! ' + nm(k) + '!!' : sc[0] === 3 && sc[1] === 3 ? '3 대 3!! 다음 한 점으로 끝납니다!' : pickOne([nm(k) + ', 정확한 한 방!', nm(k) + ', 깔끔한 득점!', '들어갔습니다! ' + nm(k) + '!']), 2.2); t += dur;
+    cap(t + unwarp(M.hit + 0.3, M.hit), mv === 'final' ? '승부가 났습니다! ' + nm(k) + '!!' : sc[0] === 2 && sc[1] === 2 ? '2 대 2!! 다음 한 점으로 끝납니다!' : pickOne([nm(k) + ', 정확한 한 방!', nm(k) + ', 깔끔한 득점!', '들어갔습니다! ' + nm(k) + '!']), 2.2); t += dur;
   });
   var sp = (t + 0.3) / GEND; // play the whole bout a little faster or slower so it ends on time
   race.cues.concat(race.caps).forEach(function (q) { q.t /= sp; });
@@ -613,10 +614,10 @@ function fenceDraw(t) {
   var pl = race.pl, ex = null, sc = [0, 0], c = 0, u = U * 1.62, gy = H * 0.86;
   if (t > 0) t *= pl.sp;
   pl.ex.forEach(function (e) { if (t >= e.t && t < e.t + e.dur) { ex = e; c = warp(t - e.t, e.hit); } if (t >= e.t + unwarp(e.hit, e.hit)) sc = e.sc; });
-  var st, last = !ex && t > 1; if (!ex) { ex = t > 1 ? pl.ex[pl.ex.length - 1] : pl.ex[0]; c = last ? ex.hit + 2.1 + (t - pl.ex[pl.ex.length - 1].t - ex.dur) : Math.min(0, t - 0.7) + 0.001; }
+  var st, last = !ex && t > 1; if (!ex) { ex = t > 1 ? pl.ex[pl.ex.length - 1] : pl.ex[0]; c = last ? ex.hit + TAIL + (t - pl.ex[pl.ex.length - 1].t - ex.dur) : Math.min(0, t - 0.7) + 0.001; }
   st = [fenceState(ex, 0, c), fenceState(ex, 1, c)];
   // blend from where the last duel ended into the new stance
-  var i0 = pl.ex.indexOf(ex); if (i0 > 0 && c < 0.55 && !last) { var pe = pl.ex[i0 - 1], q = sm(clamp(c / 0.55, 0, 1)); [0, 1].forEach(function (k) { var o = fenceState(pe, k, pe.hit + 2.1); st[k].x = lerp(o.x, st[k].x, q); st[k].run = 1; st[k].h += Math.sin(q * Math.PI) * 0.5; }); }
+  var i0 = pl.ex.indexOf(ex); if (i0 > 0 && c < 0.55 && !last) { var pe = pl.ex[i0 - 1], q = sm(clamp(c / 0.55, 0, 1)); [0, 1].forEach(function (k) { var o = fenceState(pe, k, pe.hit + TAIL); st[k].x = lerp(o.x, st[k].x, q); st[k].run = 1; st[k].h += Math.sin(q * Math.PI) * 0.5; }); }
   var post = c - ex.hit, near = sm(clamp(1 - Math.abs(c - ex.hit - 0.1) / 0.6, 0, 1)), top = Math.max(st[0].h, st[1].h), gap = Math.abs(st[0].x - st[1].x);
   var z = Math.min(1.3, W * 0.92 / ((gap + 3.2) * u), H * 0.72 / ((top + 2.45) * u)) * (1 + 0.16 * near); z = Math.min(z, W * 0.95 / ((gap + 2.4) * u)); if (c < 0 || c < 0.6 && i0 === 0) z = lerp(1, z, clamp(c / 0.6, 0, 1));
   var cx = (st[0].x + st[1].x) / 2, sh = [0, 0]; MOVES[ex.mv].cl.concat([ex.hit]).forEach(function (x, i, a) { var s = shakeAt(c - x, i === a.length - 1 || ex.mv === 'final' && x === 3 ? 0.28 : 0.07); sh[0] += s[0]; sh[1] += s[1]; });
@@ -647,17 +648,18 @@ function fenceDraw(t) {
   flash(post, 0.14); if (ex.mv === 'final') flash(c - 3, 0.35); if (ex.mv === 'dash') flash(c - 2.08, 0.18);
   if (!last && post > 0.05) bigText(ex.mv === 'final' ? '승리의 한 방!!' : '득점! +1', H * 0.27, (post - 0.05) / 1.7, COL[ex.A] === COL[0] ? '#ff9aa6' : '#9fd4ff');
   if (ex.mv === 'final') bigText(sc[0] === sc[1] ? '마지막 한 점!!' : '매치 포인트!!', H * 0.27, c / 1.8, '#ffd166');
-  hud(sc, '4점 먼저!');
+  hud(sc, '3점 먼저!');
 }
 
 /* ---------- 눈싸움: energy bars, rapid fire, giant snowballs ---------- */
+var HP = 7;
 function snowPlan() { // reroll until the fight lasts the right time
   do { race.cues = []; race.caps = []; snowRoll(); } while (Math.abs(race.pl.end - GEND) > 0.4);
   return race.pl;
 }
 function snowRoll() {
-  var win = Math.random() < 0.5 ? 0 : 1, lose = 1 - win, th = [], t = 1, hp = [10, 10], list = [];
-  for (var i = 0; i < 6; i++) list.push([win, 1]); list.push([win, 2]); for (i = 0; i < 4 + Math.floor(Math.random() * 3); i++) list.push([lose, 1]); list.push([lose, 2]); shuffle(list); list.push([win, 2]);
+  var win = Math.random() < 0.5 ? 0 : 1, lose = 1 - win, th = [], t = 1, hp = [HP, HP], list = [];
+  for (var i = 0; i < HP - 4; i++) list.push([win, 1]); list.push([win, 2]); for (i = 0; i < 2 + Math.floor(Math.random() * 2); i++) list.push([lose, 1]); list.push([lose, 2]); shuffle(list); list.push([win, 2]);
   var add = function (by, res, big, at, y) { var fl = big ? 1.05 : 0.75; th.push({t: at, by: by, res: res, big: big, fl: fl, y: y || 0, id: th.length}); cue(at + (big ? 1.3 : 0.2), 'whoosh'); };
   var storm = function (nme) { cap(t, nme, 2.6); for (var q = 0; q < 11; q++) { add(q % 2, 'air', false, t + 0.5 + Math.floor(q / 2) * 0.62 + 0, hsh(q, 90) * 1.6); if (q % 2) cue(t + 0.5 + Math.floor(q / 2) * 0.62 + 0.55, 'land'); } t += 4.9; };
   list.forEach(function (h, i) {
@@ -670,7 +672,7 @@ function snowRoll() {
 }
 function snowX(k, t) { var s = k ? 1 : -1; return s * (3.15 + 0.55 * Math.sin(t * 0.9 + k * 2) + 0.35 * Math.sin(t * 2.3 + k)); }
 function snowDraw(t) {
-  var pl = race.pl, u = U * 1.5, gy = H * 0.87, near = sm(clamp(1 - Math.abs(t - pl.fin) / 0.9, 0, 1)), z = 1 + 0.12 * near + 0.03 * Math.sin(t * 0.4), sh = [0, 0], hp = [10, 10], ps = [], tl = t < 0 ? 0 : t, wr = W / 2 / u, F = Math.min(1, (wr - 0.7) / 4.1);
+  var pl = race.pl, u = U * 1.5, gy = H * 0.87, near = sm(clamp(1 - Math.abs(t - pl.fin) / 0.9, 0, 1)), z = 1 + 0.12 * near + 0.03 * Math.sin(t * 0.4), sh = [0, 0], hp = [HP, HP], ps = [], tl = t < 0 ? 0 : t, wr = W / 2 / u, F = Math.min(1, (wr - 0.7) / 4.1);
   var X = [snowX(0, tl) * F, snowX(1, tl) * F];
   [0, 1].forEach(function (k) { var v = snowX(k, tl + 0.05) - snowX(k, tl - 0.05); ps[k] = {dir: k ? -1 : 1, h: 0, hip: 0.58, lean: 0.08, feet: runFeet(t * 12, clamp(Math.abs(v) * 3, 0, 0.26)), hand: [0.28, 0.32], back: [-0.25, 0.35], head: 0, snow: 0, wind: 0.3}; });
   var balls = [], pops = [];
@@ -695,7 +697,7 @@ function snowDraw(t) {
     var p = ps[k], x = SX(X[k]), y = gy - p.h * u, b = p.splat || 0; p.over = b > 0 ? function (hs) { g.globalAlpha = Math.min(1, b * 1.6); g.fillStyle = '#fff'; for (var i = 0; i < 9; i++) { var a = i / 9 * 6.283; g.beginPath(); g.arc(Math.cos(a) * hs * 0.17, hs * 0.02 + Math.sin(a) * hs * 0.15 + (1 - b) * hs * 0.12, hs * 0.1, 0, 7); g.fill(); } g.beginPath(); g.arc(0, hs * 0.02 + (1 - b) * hs * 0.12, hs * 0.18, 0, 7); g.fill(); g.globalAlpha = 1; } : null; p.snow = Math.min(p.snow, 34); if (!p.feet) p.feet = [[-0.25, 0], [0.25, 0]];
     g.fillStyle = 'rgba(40,70,120,.28)'; g.beginPath(); g.ellipse(x, gy + u * 0.03, u * 0.5, u * 0.09, 0, 0, 7); g.fill(); puppet(x, y, u, k, p, t);
     if (p.big) ball(x + (k ? -0.02 : 0.02) * u, y - u * (1.75 + 0.62 * p.big), 0.62 * p.big * u, t * 2);
-    nameTag(k, x, y - u * (2.5 + (p.big ? 1.1 : 0))); var fx = SX((k ? 1.75 : -1.75) * F), fh = u * 0.95 * (0.62 + 0.38 * hp[k] / 10); if (ART['sp-fort']) sp('sp-fort', fx, gy + u * 0.18, fh, k); else fort(fx - (k ? -1 : 1) * u * 0.6, gy, k ? -1 : 1);
+    nameTag(k, x, y - u * (2.5 + (p.big ? 1.1 : 0))); var fx = SX((k ? 1.75 : -1.75) * F), fh = u * 0.95 * (0.62 + 0.38 * hp[k] / HP); if (ART['sp-fort']) sp('sp-fort', fx, gy + u * 0.18, fh, k); else fort(fx - (k ? -1 : 1) * u * 0.6, gy, k ? -1 : 1);
   });
   function ball(x, y, r, rot) { g.save(); g.translate(x, y); g.rotate(rot); var bg = g.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r); bg.addColorStop(0, '#fff'); bg.addColorStop(1, '#b9d0ee'); g.fillStyle = bg; g.strokeStyle = '#8fabd2'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#d5e4f7'; g.beginPath(); g.arc(r * 0.35, r * 0.2, r * 0.22, 0, 7); g.arc(-r * 0.2, r * 0.45, r * 0.15, 0, 7); g.fill(); g.restore(); }
   balls.forEach(function (b) { for (var i = 5; i > 0; i--) { g.globalAlpha = 0.5 * (1 - i / 6); g.fillStyle = '#fff'; g.beginPath(); g.arc(SX(b.x + b.tail * i * b.r * 0.8), gy - b.y * u, b.r * u * (1 - i * 0.13), 0, 7); g.fill(); } g.globalAlpha = 1; ball(SX(b.x), gy - b.y * u, b.r * u, b.sp); });
@@ -703,24 +705,24 @@ function snowDraw(t) {
   g.restore(); snowfall(t, 80, 30);
   if (near > 0.3) focusLines(W * (pl.win ? 0.25 : 0.75), H * 0.55, near * 0.45, Math.floor(t * 12)); flash(t - pl.fin, 0.3);
   pl.th.forEach(function (e) { if (e.at && t > e.at) { var tx = SX(X[1 - e.by]); if (e.big) bigText(e.at === pl.fin ? '마지막 한 방!!!' : '콰광!! -2', H * 0.3, (t - e.at) / 1.5, '#ffd166'); else bubble('퍽! -1', clamp(tx, U * 2, W - U * 2), gy - u * 3, (t - e.at) / 1.1, '#ffd166'); } });
-  hud(null, '❄️ 눈싸움 ❄️', [Math.max(0, hp[0] / 10), Math.max(0, hp[1] / 10)]);
+  hud(null, '❄️ 눈싸움 ❄️', [Math.max(0, hp[0] / HP), Math.max(0, hp[1] / HP)]);
 }
 
-/* ---------- 스키 점프: three rounds, both skiers on one hill, total distance wins ---------- */
-var KI = 5, KF = 6.2, KS = 2, KR = (GEND - 1.2) / 3 - KI - KF - KS, KT = KI + KF + KS + KR;
+/* ---------- 스키 점프: two rounds, both skiers on one hill, total distance wins ---------- */
+var JUMPS = 2, KI = 4.8, KF = 6, KS = 1.8, KR = (GEND - 1.2) / JUMPS - KI - KF - KS, KT = KI + KF + KS + KR;
 function skiPlan() {
   var win = Math.random() < 0.5 ? 0 : 1, c = [0, (Math.random() < 0.5 ? 1 : -1) * rnd(5, 13)], R = [], tot = [0, 0], tricks = ['flip', 'spin', 'super', 'star'];
-  c.push(-Math.sign(c[1]) * rnd(2, 8)); c.push((win ? -1 : 1) * rnd(1.5, 8)); c = c.map(function (v) { return Math.round(v * 2) / 2; });
-  for (var i = 0; i < 3; i++) { var df = c[i + 1] - c[i], b = Math.round(rnd(104 + i * 6, 122 + i * 5)), lo = b - Math.round(df) / 2; lo = Math.round(lo * 2) / 2; var m = [lo + df, lo]; tot = [tot[0] + m[0], tot[1] + m[1]]; var T = i * KT + 0.6; R.push({t: T, m: m, tot: tot.slice(), tr: [shuffle(tricks.slice()), shuffle(tricks.slice())]});
-    cap(T, ['1차 시기! 두 선수 출발합니다!', '2차 시기! 아직 모릅니다!', '마지막 3차 시기! 여기서 결정됩니다!'][i], 2.6); cap(T + KI - 0.6, '점프!!!', 1.6); cap(T + KI + 2.4, pickOne(['와! 이 자세 좀 보세요!', '공중 묘기까지!', '하늘을 나는 중입니다!']), 2.2); var ld = tot[0] > tot[1] ? 0 : 1; cap(T + KI + KF + KS, i < 2 ? nm(ld) + ' 선두! 차이는 겨우 ' + Math.abs(tot[0] - tot[1]).toFixed(1) + 'm!' : nm(win) + ', 최종 우승!', 3.4);
+  c.push((win ? -1 : 1) * rnd(1.5, 8)); c = c.map(function (v) { return Math.round(v * 2) / 2; });
+  for (var i = 0; i < JUMPS; i++) { var df = c[i + 1] - c[i], b = Math.round(rnd(104 + i * 6, 122 + i * 5)), lo = b - Math.round(df) / 2; lo = Math.round(lo * 2) / 2; var m = [lo + df, lo]; tot = [tot[0] + m[0], tot[1] + m[1]]; var T = i * KT + 0.6; R.push({t: T, m: m, tot: tot.slice(), tr: [shuffle(tricks.slice()), shuffle(tricks.slice())]});
+    cap(T, ['1차 시기! 두 선수 출발합니다!', '마지막 2차 시기! 여기서 결정됩니다!'][i], 2.6); cap(T + KI - 0.6, '점프!!!', 1.6); cap(T + KI + 2.4, pickOne(['와! 이 자세 좀 보세요!', '공중 묘기까지!', '하늘을 나는 중입니다!']), 2.2); var ld = tot[0] > tot[1] ? 0 : 1; cap(T + KI + KF + KS, i < JUMPS - 1 ? nm(ld) + ' 선두! 차이는 겨우 ' + Math.abs(tot[0] - tot[1]).toFixed(1) + 'm!' : nm(win) + ', 최종 우승!', 3.4);
     cue(T + 0.2, 'whoosh'); cue(T + KI, 'jump'); cue(T + KI + 0.1, 'whoosh'); cue(T + KI + 1.5, 'spin'); cue(T + KI + 3.6, 'spin'); cue(T + KI + KF, 'land'); cue(T + KI + KF + 0.2, 'cheer'); cue(T + KI + KF + KS, 'bell'); }
-  return race.pl = {win: win, R: R, end: 3 * KT + 1.2};
+  return race.pl = {win: win, R: R, end: JUMPS * KT + 1.2};
 }
 var kL = 24, kA = 0.5, kY = kL * 0.5463; // in-run length, angle, lip height (U)
 function kHill(x) { var q = clamp((x - kL) / 44, 0, 1); return kY + 1.3 + sm(q) * 15; }
 function kX(m) { return 11 + 25 * (m - 80) / 70; }
 function skiDraw(t) {
-  var pl = race.pl, i = clamp(Math.floor((t - 0.6) / KT), 0, 2), R = pl.R[i], r = Math.max(0, t - R.t), st = [], totV = i ? pl.R[i - 1].tot : [0, 0];
+  var pl = race.pl, i = clamp(Math.floor((t - 0.6) / KT), 0, JUMPS - 1), R = pl.R[i], r = Math.max(0, t - R.t), st = [], totV = i ? pl.R[i - 1].tot : [0, 0];
   [0, 1].forEach(function (k) {
     var D = kX(R.m[k]), lx = kL + D, ly = kHill(lx), tt = Math.max(0, r - k * 0.22), o = {tr: null, air: false, lx: lx, ly: ly, tt: tt};
     if (tt < KI) { var q = tt / KI; o.X = (kL - 0.8) * q * q + 0.8 * q; o.Y = o.X * 0.5463; o.A = kA; } else if (tt < KI + KF) { var f = (tt - KI) / KF; o.f = f; o.X = kL + D * f; o.Y = kY + (ly - kY) * Math.pow(f, 1.75) - Math.sin(f * Math.PI) * 3.2; o.A = lerp(-0.1, 0.38, f); o.air = true; [[0.16, 0.42], [0.5, 0.76]].forEach(function (w, n) { if (f > w[0] && f < w[1]) { o.tr = R.tr[k][n]; o.tp = (f - w[0]) / (w[1] - w[0]); } }); } else { var e = clamp((tt - KI - KF) / KS, 0, 1); o.X = lx + eo(e) * 6; o.Y = kHill(o.X); o.A = Math.atan2(kHill(o.X + 0.1) - kHill(o.X - 0.1), 0.2) * (e < 1 ? 1 : 0.6); o.land = tt - KI - KF; }
@@ -745,7 +747,7 @@ function skiDraw(t) {
   [1, 0].forEach(function (k) {
     var o = st[k], u = uz * 1.05, x = SX(o.X), y = SY(o.Y), P = {dir: 1, hip: 0.4, lean: 0.9, feet: [[-0.05, 0], [0.12, 0]], hand: [-0.3, 0.25], back: [-0.35, 0.2], wind: 0.8}, rot = o.A, fl = 1;
     if (o.air) { P.hip = 0.6; P.lean = 0.75; P.hand = [-0.35, 0.3]; if (o.tr === 'flip') rot = o.A - 6.283 * sm(o.tp); if (o.tr === 'spin') { fl = Math.cos(o.tp * 12.566); if (Math.abs(fl) < 0.2) fl = 0.2; P.lean = 0.1; P.hand = [0.1, -0.5]; P.back = [-0.1, -0.5]; } if (o.tr === 'super') { rot = o.A + 0.85 * Math.sin(o.tp * Math.PI); P.hand = [0.3, -0.5]; P.lean = 0.3; } if (o.tr === 'star') { P.lean = 0; P.hand = [0.45, -0.35]; P.back = [-0.45, -0.35]; P.feet = [[-0.4, -0.02], [0.4, -0.02]]; } }
-    if (o.land > 0) { P.hip = o.land < 0.5 ? 0.34 : 0.55; P.lean = 0.2; P.hand = [0.4, -0.15]; P.back = [-0.4, -0.15]; if (o.land > 1.6) { var w = R.m[k] > R.m[1 - k]; if (w || i === 2 && k === pl.win) { P.hand = [0.2, -0.52]; P.back = [-0.2, -0.52]; } } }
+    if (o.land > 0) { P.hip = o.land < 0.5 ? 0.34 : 0.55; P.lean = 0.2; P.hand = [0.4, -0.15]; P.back = [-0.4, -0.15]; if (o.land > 1.6) { var w = R.m[k] > R.m[1 - k]; if (w || i === JUMPS - 1 && k === pl.win) { P.hand = [0.2, -0.52]; P.back = [-0.2, -0.52]; } } }
     if (o.land >= 0) { var fx = SX(o.lx), fy = SY(o.ly); g.fillStyle = COL[k]; g.fillRect(fx - 3, fy - uz * (2 + k * 0.9), 6, uz * (2 + k * 0.9)); rr(fx, fy - uz * (2 + k * 0.9), uz * 2, uz * 0.75, 8); g.fill(); g.fillStyle = '#fff'; g.font = '900 ' + uz * 0.5 + 'px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(R.m[k].toFixed(1) + 'm', fx + uz, fy - uz * (1.6 + k * 0.9)); burst(fx, fy, o.land, 1, 34, ['#fff', '#dcecff'], uz * 2.6, 7 + k, uz); }
     if (!o.air && r > 0 && !(o.land > 1.8)) { g.fillStyle = 'rgba(255,255,255,.9)'; for (var n = 0; n < 10; n++) { var q = (((t * 6 + n / 10) % 1) + 1) % 1; g.globalAlpha = 1 - q; g.beginPath(); g.arc(x - q * uz * 1.8, y - q * uz * 0.6, uz * 0.1 * (1 - q * 0.5), 0, 7); g.fill(); } g.globalAlpha = 1; }
     if (o.air) for (n = 1; n < 12; n++) { g.fillStyle = COL[k]; g.globalAlpha = 0.45 * (1 - n / 12); g.beginPath(); g.arc(x - n * uz * 0.28, y - uz * 0.4 - n * uz * 0.05 * (0.5 - o.f) * 4, uz * 0.16 * (1 - n / 14), 0, 7); g.fill(); g.globalAlpha = 1; }
@@ -755,11 +757,11 @@ function skiDraw(t) {
     if (o.tr) bubble({flip: '공중제비!', spin: '회전 묘기!', super: '슈퍼맨!', star: '별 자세!'}[o.tr], clamp(x + uz * 2.7, U * 2, W - U * 2), Math.max(H * 0.17, y - uz * 1.3), o.tp, k ? '#a8dcff' : '#ffc4cc');
   });
   snowfall(t, 70, -120); var done = r > KI + KF + KS; if (done) totV = R.tot;
-  hud([totV[0] ? totV[0].toFixed(1) + 'm' : '0m', totV[1] ? totV[1].toFixed(1) + 'm' : '0m'], (i + 1) + ' / 3차 시기');
+  hud([totV[0] ? totV[0].toFixed(1) + 'm' : '0m', totV[1] ? totV[1].toFixed(1) + 'm' : '0m'], (i + 1) + ' / 2차 시기');
   if (!done && r < KI && r > 0) { g.font = '900 ' + U * 0.7 + 'px system-ui'; g.textAlign = 'center'; g.lineWidth = 8; g.strokeStyle = '#0b1530'; var sv = Math.round(95 * Math.min(1, r / KI)) + ' km/h'; g.strokeText(sv, W / 2, H * 0.2); g.fillStyle = '#fff'; g.fillText(sv, W / 2, H * 0.2); }
   bigText('점프!!', H * 0.27, (r - KI) / 1.2, '#7ee8a5');
   if (done) { // round result card
-    var q = eo(clamp((r - KI - KF - KS) / 0.4, 0, 1)), cw = Math.min(W * 0.62, H * 1.0), ch = H * 0.44, x2 = W / 2 - cw / 2, y2 = H * 0.24 + (1 - q) * H * 0.3; g.save(); g.globalAlpha = q; g.fillStyle = 'rgba(8,16,44,.9)'; rr(x2, y2, cw, ch, 30); g.fill(); g.strokeStyle = '#ffd166'; g.lineWidth = 5; g.stroke(); g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#ffd166'; g.font = '900 ' + ch * 0.13 + 'px system-ui,"Malgun Gothic"'; g.fillText(i === 2 ? '최종 합계' : (i + 1) + '차 시기까지 합계', W / 2, y2 + ch * 0.13);
+    var q = eo(clamp((r - KI - KF - KS) / 0.4, 0, 1)), cw = Math.min(W * 0.62, H * 1.0), ch = H * 0.44, x2 = W / 2 - cw / 2, y2 = H * 0.24 + (1 - q) * H * 0.3; g.save(); g.globalAlpha = q; g.fillStyle = 'rgba(8,16,44,.9)'; rr(x2, y2, cw, ch, 30); g.fill(); g.strokeStyle = '#ffd166'; g.lineWidth = 5; g.stroke(); g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#ffd166'; g.font = '900 ' + ch * 0.13 + 'px system-ui,"Malgun Gothic"'; g.fillText(i === JUMPS - 1 ? '최종 합계' : (i + 1) + '차 시기까지 합계', W / 2, y2 + ch * 0.13);
     [0, 1].forEach(function (k) { var yy = y2 + ch * (0.41 + k * 0.34), s = ch * 0.3, ld = R.tot[k] > R.tot[1 - k]; if (ld) { g.fillStyle = 'rgba(255,209,102,.18)'; rr(x2 + 14, yy - ch * 0.155, cw - 28, ch * 0.31, 20); g.fill(); } g.drawImage(face(k), x2 + ch * 0.12, yy - s / 2, s, s); g.textAlign = 'left'; g.fillStyle = COL[k]; g.font = '900 ' + ch * 0.13 + 'px system-ui,"Malgun Gothic"'; g.fillText(nm(k), x2 + ch * 0.5, yy); g.textAlign = 'right'; g.fillStyle = '#c9d8f2'; g.font = '700 ' + ch * 0.09 + 'px system-ui'; g.fillText('+' + R.m[k].toFixed(1), x2 + cw * 0.66, yy); g.fillStyle = ld ? '#ffd166' : '#fff'; g.font = '900 ' + ch * 0.16 + 'px system-ui'; g.fillText((R.tot[k] - R.m[k] + R.m[k] * eo(clamp((r - KI - KF - KS) / 1.2, 0, 1))).toFixed(1) + 'm', x2 + cw - ch * 0.1, yy); }); g.restore(); }
 }
 
