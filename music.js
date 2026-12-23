@@ -3,7 +3,7 @@
    The opening plays SONGS[0]; when it ends the music crossfades to the next song (intro.js fires xmasintrostart / xmasintroend).
    It steps aside while another page or player has its own music: race.html sets __ownMusic, pinball plays its own song. */
 (function () {
-  var SONGS = ['/music/site-1.mp3', '/music/site-2.mp3', '/music/site-3.mp3'];
+  var SONGS = ['/music/opening.mp3', '/music/site-1.mp3', '/music/site-2.mp3', '/music/site-3.mp3'];
   if (window.xmasMusic) return;
   // a page inside the overlay (game.js: pinball, vote, quiz, photo) keeps the music of the page underneath
   var host = null; try { if (window.parent !== window && window.parent.document) host = window.parent; } catch (e) {}

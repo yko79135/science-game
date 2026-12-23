@@ -165,6 +165,7 @@
       var off = j * P / per + c * P / (2 * per), tt = t - T_SIDE - off; if (tt < 0) continue;
       var n = Math.floor(tt / P), u = (tt - n * P) / P, h = hash(c * 13 + j, n);
       var size = S * (0.8 + 0.45 * hash(c, j, n)), xb = c ? W - colW * 0.55 : colW * 0.55;
+      xb += framed() ? (c ? -1 : 1) * W * 0.045 : 0; // far enough in to be seen through the opening
       var x = xb + (h - 0.5) * colW * 0.55 + Math.sin(u * 9 + j) * colW * 0.1, y = -size + u * (H * 0.98 + size);
       drawSprite(Math.floor(hash(j, c, n + 99) * N), x, y, size, Math.sin(u * 6 + j * 2) * 0.5);
     }
@@ -680,12 +681,12 @@
   function render(t) {
     if (!W) return;
     cx.clearRect(0, 0, W, H);
-    // the scene and the fireworks stay inside the round frame; only the flying and falling faces come out over it, so no face is ever cut off
-    inFrame(function () { drawSnow(t, false); drawAurora(t); drawShootingStars(t); drawFireworks(t); });
+    // the scene and the fireworks stay inside the round frame; the flying and falling faces too, so they pass behind the frame (user)
+    inFrame(function () { drawSnow(t, false); drawAurora(t); drawShootingStars(t); drawFireworks(t); if (t >= 0 && framed()) { drawIntroFaces(t); drawSideRain(t); } });
     inFrame(function () { if (!framed()) drawLights(t); if (t >= 0 && W > H) { drawSkit(t, 1); drawSkit(t); } drawSnow(t, true); });
     if (framed()) cx.drawImage(PIC['sp-frame'], 0, 0, W, H);
     if (t >= 0 && W <= H) { drawSkit(t, 1); drawSkit(t); } // phones: the oval is narrow, let people walk over its edge
-    if (t >= 0) { drawIntroFaces(t); drawSideRain(t); }
+    if (t >= 0 && !framed()) { drawIntroFaces(t); drawSideRain(t); }
     if (flashA > 0) { cx.fillStyle = 'rgba(255,255,255,' + flashA + ')'; cx.fillRect(0, 0, W, H); flashA = 0; }
     smallEl.style.opacity = clamp((t - (T_TITLE - 300)) / 500, 0, 1);
     for (var k = 0; k < letters.length; k++) {
