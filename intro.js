@@ -699,9 +699,10 @@
     if (lockEl) lockEl.remove();
     audio();
   }
+  function tell(n) { try { window.dispatchEvent(new Event(n)); } catch (e) {} } // music.js changes the song on these
   function finish(quick) {
     if (!root || state === 'out') return;
-    state = 'out';
+    state = 'out'; tell('xmasintroend');
     var r = root, dur = quick ? 350 : 900, T0 = performance.now(), big = Math.hypot(W, H) + 10;
     (function shrink(ts) {
       var p = clamp((ts - T0) / dur, 0, 1), e = p * p;
@@ -716,7 +717,7 @@
   async function open(autoStart) {
     if (root) return;
     var saved = null; try { saved = localStorage.getItem('xmasPw'); } catch (e) {}
-    state = 'wait'; build();
+    state = 'wait'; build(); tell('xmasintrostart');
     raf = requestAnimationFrame(loop);
     if (autoStart) start();
     if (saved && !sprites) { try { await tryFaces(saved); } catch (e) {} }

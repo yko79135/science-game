@@ -1,20 +1,37 @@
-/* When the roulette lands on 랜덤게임 / 퀴즈 / 사진 맞추기, open that game full screen right away (iframe overlay). */
+/* Full-screen pages on top of the roulette page (iframe overlay).
+   - The roulette landing on 랜덤게임 / 퀴즈 / 사진 맞추기 opens that game right away.
+   - The 핀볼 and 투표 tabs open here too instead of leaving the page, so the music never has to stop and start again. */
 (function () {
   if (window.__xmasGameHook) return; window.__xmasGameHook = 1;
   var GAMES = [['랜덤게임', '/race.html'], ['퀴즈', '/quiz.html'], ['사진 맞추기', '/photo.html']];
+  var TABS = {pinball: '/pinball.html', vote: '/vote.html'};
   var css = document.createElement('style');
-  css.textContent = '#xgOv{position:fixed;inset:0;z-index:99995;background:#000;animation:xgIn .45s ease-out}@keyframes xgIn{from{opacity:0;transform:scale(1.04)}}#xgOv iframe{width:100%;height:100%;border:0}';
+  css.textContent = '#xgOv{position:fixed;inset:0;z-index:99995;background:#102b25;animation:xgIn .45s ease-out}@keyframes xgIn{from{opacity:0;transform:scale(1.04)}}#xgOv iframe{width:100%;height:100%;border:0}.xgOpen{overflow:hidden}.xgOpen #snow{display:none}';
   document.head.appendChild(css);
+  function pw() { try { return localStorage.getItem('xmasPw'); } catch (e) { return null; } }
+  var pw0 = null;
   function open(url) {
-    close();
+    remove(); pw0 = pw();
     var ov = document.createElement('div'); ov.id = 'xgOv';
     ov.innerHTML = '<iframe allow="autoplay; fullscreen"></iframe>';
-    ov.firstChild.src = url + '?embed=1';
-    document.body.appendChild(ov);
-    setTimeout(function () { try { ov.firstChild.focus(); } catch (e) {} }, 300);
+    var f = ov.firstChild; f.src = url + '?embed=1';
+    // a page that goes back to the roulette by itself must not show a second roulette inside this one
+    f.addEventListener('load', function () { try { var p = f.contentWindow.location.pathname; if (p === '/' || p === '/index.html') close(); } catch (e) {} });
+    document.body.appendChild(ov); document.documentElement.classList.add('xgOpen');
+    if (!(window.history.state && window.history.state.xg)) try { window.history.pushState({xg: 1}, ''); } catch (e) {} // the browser's back button closes the overlay
+    setTimeout(function () { try { f.focus(); } catch (e) {} }, 300);
   }
-  function close() { var ov = document.getElementById('xgOv'); if (ov) ov.remove(); }
-  window.addEventListener('message', function (e) { if (e.data === 'xmasRaceClose') close(); });
+  function remove() {
+    var ov = document.getElementById('xgOv'); if (!ov) return false;
+    ov.remove(); document.documentElement.classList.remove('xgOpen'); return true;
+  }
+  function close() {
+    if (!remove()) return;
+    if (window.history.state && window.history.state.xg) try { window.history.replaceState(null, ''); } catch (e) {}
+    if (pw() && pw() !== pw0) location.reload(); // faces were unlocked in there: the roulette page reads the password at load
+  }
+  window.addEventListener('popstate', close);
+  window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data === 'xmasRaceClose') close(); });
   window.xmasOpenGame = function (name) { GAMES.forEach(function (gm) { if (gm[0] === name) open(gm[1]); }); };
   function counts() { var h = document.getElementById('history'), s = h ? h.textContent : ''; return GAMES.map(function (gm) { return s.split(gm[0]).length - 1; }); }
   var seen = null, timer = 0;
@@ -26,6 +43,7 @@
   function boot() {
     var h = document.getElementById('history');
     if (!h) { setTimeout(boot, 500); return; }
+    Object.keys(TABS).forEach(function (id) { var b = document.getElementById(id); if (b) b.onclick = function () { clearTimeout(timer); open(TABS[id]); }; });
     seen = counts();
     new MutationObserver(check).observe(h, {childList: true, subtree: true, characterData: true});
   }
