@@ -160,14 +160,15 @@
   }
   function drawSideRain(t) { // two columns of faces falling forever
     if (t < T_SIDE) return;
-    var P = 5600, per = 5, colW = Math.min(W * 0.17, H * 0.3);
+    var fr = framed(), P = 5600, per = fr ? 8 : 5, colW = Math.min(W * 0.17, H * 0.3), half = Math.floor(N / 2);
     for (var c = 0; c < 2; c++) for (var j = 0; j < per; j++) {
       var off = j * P / per + c * P / (2 * per), tt = t - T_SIDE - off; if (tt < 0) continue;
-      var n = Math.floor(tt / P), u = (tt - n * P) / P, h = hash(c * 13 + j, n);
-      var size = S * (0.8 + 0.45 * hash(c, j, n)), xb = c ? W - colW * 0.55 : colW * 0.55;
-      xb += framed() ? (c ? -1 : 1) * W * 0.045 : 0; // far enough in to be seen through the opening
-      var x = xb + (h - 0.5) * colW * 0.55 + Math.sin(u * 9 + j) * colW * 0.1, y = -size + u * (H * 0.98 + size);
-      drawSprite(Math.floor(hash(j, c, n + 99) * N), x, y, size, Math.sin(u * 6 + j * 2) * 0.5);
+      var n = Math.floor(tt / P), u = (tt - n * P) / P, s = n * per + j;
+      var size = S * (0.8 + 0.45 * hash(c, j, n)), x = colW * (0.55 + (hash(c * 13 + j, n) - 0.5) * 0.55);
+      if (fr) x = W * (0.065 + 0.205 * ((s * 0.618 + c * 0.3) % 1)); // inside the round frame: from its edge to beside the title
+      x = (c ? W - x : x) + Math.sin(u * 9 + j) * colW * 0.1;
+      // each side has its own half of the people and takes them in turn, so nobody falls twice at once
+      drawSprite(half > per && half % 5 ? 2 * (s * 5 % half) + c : Math.floor(hash(j, c, n + 99) * N), x, -size + u * (H * 0.98 + size), size, Math.sin(u * 6 + j * 2) * 0.5);
     }
   }
   function drawSnow(t, front) {
