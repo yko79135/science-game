@@ -335,7 +335,7 @@
   /* returns {act, fx, ev}; ev = [[absolute ms, sound]] */
   function skit(t, back) {
     var s = skitAt(t, back); if (!s) return null;
-    var yg = H * 0.955, m = U * 1.5, v = W / 6.2 / 1000, d = s.dir, tau = s.tau, k = s.k, base = T_WALK + k * SK;
+    var yg = H * 0.9, m = U * 1.5, v = W / 6.2 / 1000, d = s.dir, tau = s.tau, k = s.k, base = T_WALK + k * SK;
     var X = function (p) { return d > 0 ? -m + p : W + m - p; };
     var act = [], fx = [], ev = [];
     var walkA = function (p, face, cost, o) { var a = {x: X(p), face: face, cost: cost, dir: d, phase: p / (U * 0.14), walk: true}; for (var q in (o || {})) a[q] = o[q]; return a; };
@@ -593,6 +593,8 @@
     '@font-face{font-family:"XiTitle";src:url(/intro-title.woff2) format("woff2");font-weight:900;font-display:block}' +
     '#xi{position:fixed;inset:0;z-index:99999;overflow:hidden;background:#071230;color:#fff;user-select:none;-webkit-user-select:none;cursor:pointer;font-family:system-ui,sans-serif}' +
     '#xi canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;border:0;border-radius:0;box-shadow:none;pointer-events:none}' +
+    // round frame around the picture (user likes it); inFrame() below clips to the same oval
+    '#xi canvas:first-of-type{inset:1.1vh;width:calc(100% - 2.2vh);height:calc(100% - 2.2vh);box-sizing:border-box;border:1.3vh solid #e8c47c;border-radius:50%;box-shadow:0 0 0 .8vh #8b2734,0 0 5vh #000a}' +
     '#xi .xtitle{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;width:100%}' +
     '#xi .xsmall{font-family:Georgia,"Batang","Noto Serif KR",serif;font-weight:700;letter-spacing:.12em;color:#ffe9b0;text-shadow:0 2px 10px rgba(0,0,0,.8);opacity:0;margin-bottom:.2em}' +
     '#xi .xline{display:block;white-space:nowrap;line-height:1.08}' +
@@ -669,15 +671,16 @@
 
   /* ---------- render ---------- */
   function now() { return seekT != null ? seekT : (state === 'play' ? performance.now() - t0 : -1); }
+  function inFrame(f) { var m = H * 0.024; cx.save(); cx.beginPath(); cx.ellipse(W / 2, H / 2, W / 2 - m, H / 2 - m, 0, 0, 7); cx.clip(); f(); cx.restore(); }
   function render(t) {
     if (!W) return;
     cx.clearRect(0, 0, W, H);
-    drawSnow(t, false);
-    drawAurora(t); drawShootingStars(t);
+    // the scene stays inside the round frame; fireworks and faces may come out over it, so no face is ever cut off
+    inFrame(function () { drawSnow(t, false); drawAurora(t); drawShootingStars(t); });
     drawFireworks(t);
-    drawLights(t);
-    if (t >= 0) { drawIntroFaces(t); drawSideRain(t); drawSkit(t, 1); drawSkit(t); }
-    drawSnow(t, true);
+    inFrame(function () { drawLights(t); if (t >= 0 && W > H) { drawSkit(t, 1); drawSkit(t); } drawSnow(t, true); });
+    if (t >= 0 && W <= H) { drawSkit(t, 1); drawSkit(t); } // phones: the oval is narrow, let people walk over its edge
+    if (t >= 0) { drawIntroFaces(t); drawSideRain(t); }
     if (flashA > 0) { cx.fillStyle = 'rgba(255,255,255,' + flashA + ')'; cx.fillRect(0, 0, W, H); flashA = 0; }
     smallEl.style.opacity = clamp((t - (T_TITLE - 300)) / 500, 0, 1);
     for (var k = 0; k < letters.length; k++) {
