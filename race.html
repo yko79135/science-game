@@ -191,7 +191,7 @@ function renderSetup() {
   });
   $('goBtn').disabled = pick[0] == null || pick[1] == null;
 }
-var GAMES = [{id: 'sled', icon: '🛷', name: '썰매 레이스', rule: '먼저 골인!'}, {id: 'fence', icon: '🤺', name: '크리스마스 펜싱', rule: '5점 먼저!'}, {id: 'snow', icon: '☃️', name: '눈싸움', rule: '체력을 0으로!'}, {id: 'skate', icon: '⛸️', name: '스케이트 레이스', rule: '다섯 바퀴!'}, {id: 'ski', icon: '🎿', name: '스키 점프', rule: '세 번 뛰어 합계!'}];
+var GAMES = [{id: 'sled', icon: '🛷', name: '썰매 레이스', rule: '먼저 골인!'}, {id: 'fence', icon: '🤺', name: '크리스마스 펜싱', rule: '4점 먼저!'}, {id: 'snow', icon: '☃️', name: '눈싸움', rule: '체력을 0으로!'}, {id: 'skate', icon: '⛸️', name: '스케이트 레이스', rule: '네 바퀴!'}, {id: 'ski', icon: '🎿', name: '스키 점프', rule: '세 번 뛰어 합계!'}];
 var gameSel = 'random';
 
 /* ---------- sound ---------- */
@@ -255,6 +255,7 @@ function fort(x, gy, dir) {
 }
 /* ---------- shared helpers for the five games ---------- */
 var LEAD = 5.6; // seconds of VS intro + 3-2-1 before t = 0
+var GEND = 60 - LEAD; // every game reaches its winner screen one minute after it starts
 function lerp(a, b, p) { return a + (b - a) * p; }
 function lin(p) { return p; }
 function sm(p) { return p * p * (3 - 2 * p); }
@@ -431,7 +432,7 @@ function evState(k, tau) { var o = {rot: 0, hop: 0, spin: 0, fx: null, p: 0}; ra
 /* ---------- 썰매 레이스 ---------- */
 var SV = 10.5; // world units (U) per second
 function sledPlan() {
-  var T = 66, pl = race.pl = gapPlan(T, 11, 11, 1.1), mv = SV * (T - 1);
+  var T = GEND - 4.7, pl = race.pl = gapPlan(T, 8, 11, 1.1), mv = SV * (T - 1);
   pl.T = T; pl.L = mv + 0.55; pl.ramps = [0.17, 0.36, 0.55, 0.78].map(function (q) { return q * pl.L; }); pl.cave = [0.4 * pl.L, 0.52 * pl.L];
   pl.ra = T - 1.1; pl.rb = pl.ra + 3.6; pl.end = pl.rb + 2.2;
   cap(0.1, '출발! 산꼭대기에서 마을까지!', 2.4); cap(pl.cave[0] / SV + 1, '얼음 동굴로 들어갑니다!', 2.2); cap(T - 6.5, '마을이 보입니다! 마지막 직선!', 2.6); cap(T - 0.9, '거의 동시입니다!!', 3.2); cap(pl.rb, nm(pl.win) + ', 간발의 차이로 골인!', 3);
@@ -504,10 +505,10 @@ function raceBar(a, b) {
 }
 
 /* ---------- 스케이트 레이스: laps on an oval rink ---------- */
-var LAPS = 5, LV = 1 / 12.6;
+var LAPS = 4, LV = LAPS / (GEND - 5.6);
 function skatePlan() {
-  var T = LAPS / LV + 1, pl = race.pl = gapPlan(T, 10, 0.17, 0.018); pl.T = T; pl.ra = T - 1; pl.rb = pl.ra + 3.4; pl.end = pl.rb + 2.2;
-  cap(0.1, '출발! 다섯 바퀴를 먼저 돌면 승리!', 2.6); for (var i = 1; i < LAPS; i++) { var at = i / LV + 1; cue(at, i === LAPS - 1 ? 'bell' : 'tick'); if (i === LAPS - 1) cap(at, '마지막 바퀴! 종이 울립니다!', 2.6); }
+  var T = LAPS / LV + 1, pl = race.pl = gapPlan(T, 8, 0.17, 0.018); pl.T = T; pl.ra = T - 1; pl.rb = pl.ra + 3.4; pl.end = pl.rb + 2.2;
+  cap(0.1, '출발! 네 바퀴를 먼저 돌면 승리!', 2.6); for (var i = 1; i < LAPS; i++) { var at = i / LV + 1; cue(at, i === LAPS - 1 ? 'bell' : 'tick'); if (i === LAPS - 1) cap(at, '마지막 바퀴! 종이 울립니다!', 2.6); }
   cap(T - 0.8, '날 들이밀기!!', 3); cap(pl.rb, nm(pl.win) + ', 스케이트 날 하나 차이로 승리!', 3); cue(T - 0.3, 'cheer'); cue(pl.ra, 'whoosh'); return pl;
 }
 function kP(tau) { return tau <= 0 ? 0 : tau < 2 ? LV * tau * tau / 4 : tau < race.pl.T ? LV * (tau - 1) : LAPS + LV * 1.4 * (1 - Math.exp(-(tau - race.pl.T) / 1.4)); }
@@ -549,7 +550,7 @@ function skateDraw(t) {
   flash(tau - pl.T, 0.25); var lead = Math.max(pos[0], pos[1]), lap = clamp(Math.floor(lead + 0.01) + 1, 1, LAPS); hud([pos[0] > pos[1] ? '1위' : '2위', pos[0] > pos[1] ? '2위' : '1위'], lap === LAPS ? '🔔 마지막 바퀴!' : lap + ' / ' + LAPS + ' 바퀴');
   for (i = 1; i < LAPS; i++) bigText(i === LAPS - 1 ? '마지막 바퀴!' : i + 1 + '바퀴째!', H * 0.27, (t - i / LV - 1) / 1.7, i === LAPS - 1 ? '#ff8a9a' : '#fff');
 }
-/* ---------- 크리스마스 펜싱: first to 5 touches; every exchange is a different duel ---------- */
+/* ---------- 크리스마스 펜싱: first to 4 touches; every exchange is a different duel ---------- */
 var SLOW = 0.85; // real seconds added by slow motion around each hit
 function warp(r, hit) { var a = hit - 0.28; return r < a ? r : r < a + 0.4 + SLOW ? a + (r - a) * 0.4 / (0.4 + SLOW) : r - SLOW; }
 function unwarp(c, hit) { var a = hit - 0.28; return c < a ? c : c < a + 0.4 ? a + (c - a) * (0.4 + SLOW) / 0.4 : c + SLOW; }
@@ -563,18 +564,19 @@ var MOVES = {
   final: {hit: 9.2, cl: [3.0, 6.6, 7.0, 7.3], cap: [[0.3, '마지막 한 점! 황금 지팡이가 빛납니다!'], [3.2, '엄청난 충돌!! 땅이 흔들립니다!'], [6.4, '둘 다 물러서지 않아요!']]}
 };
 function fencePlan() {
-  var win = Math.random() < 0.5 ? 0 : 1, lose = 1 - win, ls = 2 + Math.floor(Math.random() * 3), seq = shuffle([win, win, win, win].concat(Array(ls).fill(lose))), t = 0.7, ex = [], sc = [0, 0], bag = [];
-  seq.push(win); seq = seq.slice(-7 - (ls > 3 ? 1 : 0)); // always ends on the winner's 5th touch
-  while (seq.filter(function (k) { return k === win; }).length < 5) seq.unshift(win);
+  var win = Math.random() < 0.5 ? 0 : 1, lose = 1 - win, ls = 2 + Math.floor(Math.random() * 2), seq = shuffle([win, win, win].concat(Array(ls).fill(lose))), t = 0.7, ex = [], sc = [0, 0], bag = [];
+  seq.push(win); // always ends on the winner's 4th touch, 4:2 or 4:3
   seq.forEach(function (k, i) {
     if (!bag.length) { bag = shuffle(['rally', 'flip', 'dash', 'lock', 'air', 'dodge']); if (ex.length && bag[0] === ex[ex.length - 1].mv) bag.push(bag.shift()); }
     var mv = i === seq.length - 1 ? 'final' : bag.shift(), M = MOVES[mv], dur = M.hit + 2.1 + SLOW; sc[k]++;
     ex.push({t: t, A: k, mv: mv, hit: M.hit, dur: dur, sc: sc.slice()});
     M.cl.forEach(function (c) { cue(t + unwarp(c, M.hit), mv === 'final' && c === 3 ? 'boom' : 'clang'); }); if (mv === 'flip' || mv === 'air' || mv === 'dodge') cue(t + (mv === 'air' ? 1.0 : 2.6), 'jump'); if (mv === 'dash') cue(t + 1.95, 'whoosh');
     cue(t + M.hit - 0.25, 'whoosh'); cue(t + unwarp(M.hit, M.hit), 'hit'); cue(t + unwarp(M.hit + 0.15, M.hit), 'cheer'); M.cap.forEach(function (c) { cap(t + c[0], c[1], 2.3); });
-    cap(t + unwarp(M.hit + 0.3, M.hit), mv === 'final' ? '승부가 났습니다! ' + nm(k) + '!!' : sc[0] === 4 && sc[1] === 4 ? '4 대 4!! 다음 한 점으로 끝납니다!' : pickOne([nm(k) + ', 정확한 한 방!', nm(k) + ', 깔끔한 득점!', '들어갔습니다! ' + nm(k) + '!']), 2.2); t += dur;
+    cap(t + unwarp(M.hit + 0.3, M.hit), mv === 'final' ? '승부가 났습니다! ' + nm(k) + '!!' : sc[0] === 3 && sc[1] === 3 ? '3 대 3!! 다음 한 점으로 끝납니다!' : pickOne([nm(k) + ', 정확한 한 방!', nm(k) + ', 깔끔한 득점!', '들어갔습니다! ' + nm(k) + '!']), 2.2); t += dur;
   });
-  return race.pl = {win: win, ex: ex, end: t + 0.3};
+  var sp = (t + 0.3) / GEND; // play the whole bout a little faster or slower so it ends on time
+  race.cues.concat(race.caps).forEach(function (q) { q.t /= sp; });
+  return race.pl = {win: win, ex: ex, sp: sp, end: GEND};
 }
 function swing(c, times, alt) { // sword angle: whips through the contact angle at each clash
   var a = -0.75, best = 9, bi = 0; times.forEach(function (x, i) { var q = Math.abs(c - x); if (q < best) { best = q; bi = i; } }); if (best > 0.8) return a;
@@ -599,6 +601,7 @@ function fenceState(ex, k, c) { // everything is worked out with the scorer A on
 function fencePose(s, c) { var L = s.lg, lg2 = s.lgS || 0, f = s.run ? runFeet(c * 13, 0.26) : [[-0.24 - L * 0.5 - lg2 * 0.4, 0], [0.24 + L * 0.42 + lg2 * 0.2, 0]]; if (s.air || Math.abs(s.rot) > 0.3) f = [[-0.25, -0.22, 0.4], [0.22, -0.3, 0.2]]; return {dir: s.dir, rot: s.rot, lean: s.lean + L * 0.32, hip: s.hip - L * 0.12, feet: f, hand: [0.36 + L * 0.2, s.hy + 0.06 - L * 0.02], back: [-0.34 - L * 0.12, -0.12 - L * 0.1], sw: s.sw - (s.lean + 0) * 0, sword: s.len, glow: s.glow ? '#ffd23a' : null, coat: '#f3f6fb', pants: '#dfe6f2', head: s.head || 0, star: s.star, wind: 0.35 + L * 0.4}; }
 function fenceDraw(t) {
   var pl = race.pl, ex = null, sc = [0, 0], c = 0, u = U * 1.62, gy = H * 0.86;
+  if (t > 0) t *= pl.sp;
   pl.ex.forEach(function (e) { if (t >= e.t && t < e.t + e.dur) { ex = e; c = warp(t - e.t, e.hit); } if (t >= e.t + unwarp(e.hit, e.hit)) sc = e.sc; });
   var st, last = !ex && t > 1; if (!ex) { ex = t > 1 ? pl.ex[pl.ex.length - 1] : pl.ex[0]; c = last ? ex.hit + 2.1 + (t - pl.ex[pl.ex.length - 1].t - ex.dur) : Math.min(0, t - 0.7) + 0.001; }
   st = [fenceState(ex, 0, c), fenceState(ex, 1, c)];
@@ -635,18 +638,22 @@ function fenceDraw(t) {
   flash(post, 0.14); if (ex.mv === 'final') flash(c - 3, 0.35); if (ex.mv === 'dash') flash(c - 2.08, 0.18);
   if (!last && post > 0.05) bigText(ex.mv === 'final' ? '승리의 한 방!!' : '득점! +1', H * 0.27, (post - 0.05) / 1.7, COL[ex.A] === COL[0] ? '#ff9aa6' : '#9fd4ff');
   if (ex.mv === 'final') bigText(sc[0] === sc[1] ? '마지막 한 점!!' : '매치 포인트!!', H * 0.27, c / 1.8, '#ffd166');
-  hud(sc, '5점 먼저!');
+  hud(sc, '4점 먼저!');
 }
 
 /* ---------- 눈싸움: energy bars, rapid fire, giant snowballs ---------- */
-function snowPlan() {
+function snowPlan() { // reroll until the fight lasts the right time
+  do { race.cues = []; race.caps = []; snowRoll(); } while (Math.abs(race.pl.end - GEND) > 0.4);
+  return race.pl;
+}
+function snowRoll() {
   var win = Math.random() < 0.5 ? 0 : 1, lose = 1 - win, th = [], t = 1, hp = [10, 10], list = [];
   for (var i = 0; i < 6; i++) list.push([win, 1]); list.push([win, 2]); for (i = 0; i < 4 + Math.floor(Math.random() * 3); i++) list.push([lose, 1]); list.push([lose, 2]); shuffle(list); list.push([win, 2]);
   var add = function (by, res, big, at, y) { var fl = big ? 1.05 : 0.75; th.push({t: at, by: by, res: res, big: big, fl: fl, y: y || 0, id: th.length}); cue(at + (big ? 1.3 : 0.2), 'whoosh'); };
-  var storm = function (nme) { cap(t, nme, 2.6); for (var q = 0; q < 15; q++) { add(q % 2, 'air', false, t + 0.5 + Math.floor(q / 2) * 0.62 + 0, hsh(q, 90) * 1.6); if (q % 2) cue(t + 0.5 + Math.floor(q / 2) * 0.62 + 0.55, 'land'); } t += 6.2; };
+  var storm = function (nme) { cap(t, nme, 2.6); for (var q = 0; q < 11; q++) { add(q % 2, 'air', false, t + 0.5 + Math.floor(q / 2) * 0.62 + 0, hsh(q, 90) * 1.6); if (q % 2) cue(t + 0.5 + Math.floor(q / 2) * 0.62 + 0.55, 'land'); } t += 4.9; };
   list.forEach(function (h, i) {
     if (i === 4) storm('눈보라 난사!! 피할 곳이 없다!'); if (i === 9) storm('다시 난사 시작!! 공중에서 다 터져요!');
-    var miss = 1 + (i % 3 === 0 ? 1 : 0), fin = i === list.length - 1; if (!fin) while (miss--) { var by = Math.random() < 0.5 ? 0 : 1, r = pickOne(['duck', 'jump', 'fort']); add(by, r, false, t); if (Math.random() < 0.4) cap(t + 0.7, nm(1 - by) + ', ' + {duck: '숙여서 피했습니다!', jump: '폴짝 뛰어 피했어요!', fort: '눈 성벽이 막아 줍니다!'}[r], 1.8); t += rnd(0.95, 1.25); }
+    var miss = 1 + (i % 3 === 0 ? 1 : 0), fin = i === list.length - 1; if (!fin) while (miss--) { var by = Math.random() < 0.5 ? 0 : 1, r = pickOne(['duck', 'jump', 'fort']); add(by, r, false, t); if (Math.random() < 0.4) cap(t + 0.7, nm(1 - by) + ', ' + {duck: '숙여서 피했습니다!', jump: '폴짝 뛰어 피했어요!', fort: '눈 성벽이 막아 줍니다!'}[r], 1.8); t += rnd(0.85, 1.1); }
     var big = h[1] > 1; if (big) { cap(t, fin ? nm(h[0]) + ', 초대형 눈덩이를 듭니다!!' : '어어? ' + nm(h[0]) + ', 대왕 눈덩이다!', 2.2); }
     add(h[0], 'hit', big, t); var at = t + (big ? 1.3 : 0.2) + (big ? 1.05 : 0.75); th[th.length - 1].at = at; hp[1 - h[0]] -= h[1]; cue(at, big ? 'boom' : 'hit'); if (big) cue(at + 0.1, 'cheer'); if (!big && Math.random() < 0.5) cap(at, pickOne(['명중!! 제대로 맞았어요!', nm(h[0]) + ', 명사수네요!', '퍽! 정통으로!']), 1.7); if (big && !fin) cap(at, '콰광!! 두 배 데미지!', 2); t += big ? 3.3 : rnd(1.15, 1.5);
   });
@@ -691,7 +698,7 @@ function snowDraw(t) {
 }
 
 /* ---------- 스키 점프: three rounds, both skiers on one hill, total distance wins ---------- */
-var KI = 5, KF = 6.2, KS = 2, KR = 4.7, KT = KI + KF + KS + KR;
+var KI = 5, KF = 6.2, KS = 2, KR = (GEND - 1.2) / 3 - KI - KF - KS, KT = KI + KF + KS + KR;
 function skiPlan() {
   var win = Math.random() < 0.5 ? 0 : 1, c = [0, (Math.random() < 0.5 ? 1 : -1) * rnd(5, 13)], R = [], tot = [0, 0], tricks = ['flip', 'spin', 'super', 'star'];
   c.push(-Math.sign(c[1]) * rnd(2, 8)); c.push((win ? -1 : 1) * rnd(1.5, 8)); c = c.map(function (v) { return Math.round(v * 2) / 2; });
