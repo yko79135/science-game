@@ -2,7 +2,7 @@
    To add a song: put the mp3 in music/ and add a line here (and to the download list in intro.mjs).
    It steps aside while another page or player has its own music: race.html sets __ownMusic, pinball plays its own song. */
 (function () {
-  var SONGS = ['/music/site-1.mp3'];
+  var SONGS = ['/music/site-1.mp3', '/music/site-2.mp3', '/music/site-3.mp3'];
   if (window.xmasMusic) return;
   // a page inside the overlay (quiz, photo) keeps the music of the page underneath
   var embedded = false; try { embedded = window.parent !== window && !!window.parent.document; } catch (e) {}
