@@ -265,11 +265,11 @@
     } else if (window.xmasBody && xmasBody.ready()) { // painted body (body.js)
       var bu = u * 0.88, cw = a.walk ? Math.cos(ph) : 0;
       xmasBody.figure(cx, bu, {red: 'red', green: 'green', sheep: 'cream', sweater: 'blue', deer: 'brown', gold: 'gold'}[a.cost] || 'red', {
-        hip: 0.5 - Math.abs(sw) * 0.03, feet: [[-0.1 + sw * 0.26, -Math.max(0, cw) * 0.13], [0.12 - sw * 0.26, -Math.max(0, -cw) * 0.13]],
-        back: a.armsFwd ? [0.3, -0.12] : [-0.27 - sw * 0.22, 0.1], hand: a.armUp ? [0.44 + Math.sin(ph * 2) * 0.03, -0.8] : a.armsFwd ? a.carry ? [0.5, -0.16] : [0.58, -0.5] : [0.3 + sw * 0.22, 0.1],
+        hip: 0.595 - Math.abs(sw) * 0.045, feet: [[-0.08 + sw * 0.21, -Math.max(0, cw) * 0.09], [0.1 - sw * 0.21, -Math.max(0, -cw) * 0.09]], // legs nearly straight: people walk upright
+        back: a.armsFwd ? [0.3, -0.12] : [-0.24 - sw * 0.2, 0.13 - Math.abs(sw) * 0.03], hand: a.armUp ? [0.44 + Math.sin(ph * 2) * 0.03, -0.8] : a.armsFwd ? a.carry ? [0.5, -0.16] : [0.58, -0.5] : [0.26 + sw * 0.2, 0.13 - Math.abs(sw) * 0.03],
         held: a.carry === 'gift' ? function () { cx.fillStyle = '#8f1322'; cx.fillRect(bu * 0.26, -bu * 0.46, bu * 0.48, bu * 0.42); cx.fillStyle = '#d7263d'; cx.fillRect(bu * 0.28, -bu * 0.44, bu * 0.44, bu * 0.38); cx.fillStyle = '#f2c94c'; cx.fillRect(bu * 0.46, -bu * 0.44, bu * 0.08, bu * 0.38); cx.fillRect(bu * 0.28, -bu * 0.3, bu * 0.44, bu * 0.08); } : null
       });
-      headY = -bu * 1.13 - u * 0.44;
+      headY = -bu * 1.225 - u * 0.44;
     } else {
       var hip = -u * 0.4, L = u * 0.38, lw = u * 0.15, sh = hip - u * 0.6;
       var cs = a.walk ? Math.cos(ph) : 0;
@@ -305,7 +305,7 @@
     cx.fillStyle = '#5a1010'; cx.font = '900 ' + (U * 0.34) + 'px system-ui,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(txt, 0, U * 0.02);
     cx.restore();
   }
-  var PIC = {}; ['sp-sled', 'sp-pine', 'sp-lights'].forEach(function (n) { PIC[n] = new Image(); PIC[n].src = '/art/' + n + '.webp'; });
+  var PIC = {}; ['sp-sled', 'sp-pine', 'sp-lights', 'sp-frame'].forEach(function (n) { PIC[n] = new Image(); PIC[n].src = '/art/' + n + '.webp'; }); PIC['sp-frame'].onload = function () { layout(); };
   function pic(n, x, base, h) { var i = PIC[n]; if (!i.naturalWidth) return false; var w = h * i.naturalWidth / i.naturalHeight; cx.drawImage(i, x - w / 2, base - h, w, h); return true; } // painted prop standing on `base`
   function drawSled(x, face, d, deerX, yg) {
     var u = U;
@@ -335,7 +335,7 @@
   /* returns {act, fx, ev}; ev = [[absolute ms, sound]] */
   function skit(t, back) {
     var s = skitAt(t, back); if (!s) return null;
-    var yg = H * 0.9, m = U * 1.5, v = W / 6.2 / 1000, d = s.dir, tau = s.tau, k = s.k, base = T_WALK + k * SK;
+    var yg = H * (framed() ? 0.862 : 0.9), m = U * 1.5, v = W / 6.2 / 1000, d = s.dir, tau = s.tau, k = s.k, base = T_WALK + k * SK;
     var X = function (p) { return d > 0 ? -m + p : W + m - p; };
     var act = [], fx = [], ev = [];
     var walkA = function (p, face, cost, o) { var a = {x: X(p), face: face, cost: cost, dir: d, phase: p / (U * 0.14), walk: true}; for (var q in (o || {})) a[q] = o[q]; return a; };
@@ -595,6 +595,8 @@
     '#xi canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;border:0;border-radius:0;box-shadow:none;pointer-events:none}' +
     // round frame around the picture (user likes it); inFrame() below clips to the same oval
     '#xi canvas:first-of-type{inset:1.1vh;width:calc(100% - 2.2vh);height:calc(100% - 2.2vh);box-sizing:border-box;border:1.3vh solid #e8c47c;border-radius:50%;box-shadow:0 0 0 .8vh #8b2734,0 0 5vh #000a}' +
+    '#xi.xfr canvas:first-of-type{inset:auto;left:3.95%;top:9.55%;width:92.1%;height:82.9%;border:0;box-shadow:none}' + // painted frame (sp-frame.webp): the picture sits behind its ring
+    '#xi.xfr .xtitle{top:43%}' +
     '#xi .xtitle{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;width:100%}' +
     '#xi .xsmall{font-family:Georgia,"Batang","Noto Serif KR",serif;font-weight:700;letter-spacing:.12em;color:#ffe9b0;text-shadow:0 2px 10px rgba(0,0,0,.8);opacity:0;margin-bottom:.2em}' +
     '#xi .xline{display:block;white-space:nowrap;line-height:1.08}' +
@@ -654,8 +656,9 @@
     W = root.clientWidth; H = root.clientHeight; dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     U = clamp(Math.min(W, H) * 0.1, 34, 105); S = clamp(Math.min(W, H) * 0.12, 44, 130);
+    root.classList.toggle('xfr', framed());
     paintBg();
-    var fs = Math.min(W * 0.085, H * 0.12);
+    var fs = Math.min(W * 0.085, H * 0.12) * (framed() ? 0.86 : 1);
     titleEl.style.fontSize = fs + 'px';
     smallEl.style.fontSize = Math.max(14, fs * 0.24) + 'px';
     subEl.style.fontSize = Math.max(11, fs * 0.19) + 'px';
@@ -671,14 +674,17 @@
 
   /* ---------- render ---------- */
   function now() { return seekT != null ? seekT : (state === 'play' ? performance.now() - t0 : -1); }
-  function inFrame(f) { var m = H * 0.024; cx.save(); cx.beginPath(); cx.ellipse(W / 2, H / 2, W / 2 - m, H / 2 - m, 0, 0, 7); cx.clip(); f(); cx.restore(); }
+  // framed() = the painted frame (ChatGPT) fits this screen; upright phones keep the plain gold ring from the CSS
+  function framed() { return W > H * 1.2 && PIC['sp-frame'].naturalWidth > 0; }
+  function inFrame(f) { var m = H * 0.024, k = framed(); cx.save(); cx.beginPath(); cx.ellipse(W / 2, H * (k ? 0.51 : 0.5), k ? W * 0.455 : W / 2 - m, k ? H * 0.402 : H / 2 - m, 0, 0, 7); cx.clip(); f(); cx.restore(); }
   function render(t) {
     if (!W) return;
     cx.clearRect(0, 0, W, H);
     // the scene stays inside the round frame; fireworks and faces may come out over it, so no face is ever cut off
     inFrame(function () { drawSnow(t, false); drawAurora(t); drawShootingStars(t); });
     drawFireworks(t);
-    inFrame(function () { drawLights(t); if (t >= 0 && W > H) { drawSkit(t, 1); drawSkit(t); } drawSnow(t, true); });
+    inFrame(function () { if (!framed()) drawLights(t); if (t >= 0 && W > H) { drawSkit(t, 1); drawSkit(t); } drawSnow(t, true); });
+    if (framed()) cx.drawImage(PIC['sp-frame'], 0, 0, W, H);
     if (t >= 0 && W <= H) { drawSkit(t, 1); drawSkit(t); } // phones: the oval is narrow, let people walk over its edge
     if (t >= 0) { drawIntroFaces(t); drawSideRain(t); }
     if (flashA > 0) { cx.fillStyle = 'rgba(255,255,255,' + flashA + ')'; cx.fillRect(0, 0, W, H); flashA = 0; }

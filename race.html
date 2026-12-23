@@ -343,7 +343,7 @@ function limb(u, x1, y1, x2, y2, a, b, bend, w, col, v, parts) { // v + parts = 
   [['#16203a', w + 0.055], [col, w]].forEach(function (q) { g.strokeStyle = q[0]; g.lineWidth = q[1] * u; g.beginPath(); g.moveTo(x1 * u, y1 * u); g.lineTo(j[0] * u, j[1] * u); g.lineTo(j[2] * u, j[3] * u); g.stroke(); });
   return j;
 }
-function shoulder(p) { var hip = p.hip || 0.62, l = p.lean || 0; return [Math.sin(l) * 0.5, -hip - Math.cos(l) * 0.5, l, hip]; }
+function shoulder(p) { var hip = p.hip || 0.69, l = p.lean || 0; return [Math.sin(l) * 0.5, -hip - Math.cos(l) * 0.5, l, hip]; }
 function armAt(S) { return [S[0] + Math.cos(S[2]) * 0.17 - Math.sin(S[2]) * 0.11, S[1] + 0.12 + Math.sin(S[2]) * 0.17]; } // front shoulder: at the side of the chest, clear of the chin
 function toWorld(x, y, u, p, lx, ly) { // local point -> screen
   var r = p.rot || 0, cy = -0.95, dx = lx, dy = ly - cy, X = dx * Math.cos(r) - dy * Math.sin(r), Y = dx * Math.sin(r) + dy * Math.cos(r) + cy; return [x + (p.dir || 1) * X * u, y + Y * u];
@@ -361,7 +361,7 @@ function chin(spr) { // where the chin is in a face picture (0..1): the lowest s
   return spr._chin = r;
 }
 function puppet(x, y, u, k, p, t) {
-  var s = suit(k), spr = face(k), S = shoulder(p), d = p.dir || 1, ft = p.feet || [[-0.18, 0], [0.18, 0]], hd = p.hand || [0.33, 0.5], bh = p.back || [-0.28, 0.56], hip = [0, -S[3]];
+  var s = suit(k), spr = face(k), S = shoulder(p), d = p.dir || 1, ft = p.feet || [[-0.18, 0], [0.18, 0]], hd = p.hand || [0.27, 0.62], bh = p.back || [-0.26, 0.63], hip = [0, -S[3]];
   var pants = p.pants || '#2b3a55', coat = p.coat || s.coat;
   var v = p.coat ? 'fence' : {red: 'red', blue: 'blue', gold: 'gold', green: 'green'}[s.id], xb = XB.ready();
   g.save(); g.translate(x, y); if (p.alpha != null) g.globalAlpha = p.alpha; g.scale(d * (p.flat || 1), 1); g.translate(0, -0.95 * u); g.rotate(p.rot || 0); g.translate(0, 0.95 * u);
@@ -611,12 +611,12 @@ function swing(c, times, alt) { // sword angle: whips through the contact angle 
   var up = (bi + (alt ? 1 : 0)) % 2 ? 1 : -1, dt = c - times[bi], raise = up < 0 ? -1.35 : 0.75; return -0.4 + raise * (dt < 0 ? sm(clamp(-dt / 0.17, 0, 1)) : 0.75 * sm(clamp(dt / 0.22, 0, 1)) * -1);
 }
 function fenceState(ex, k, c) { // everything is worked out with the scorer A on the left (dir +1), then mirrored
-  var M = MOVES[ex.mv], isA = k === ex.A, hit = M.hit, s = {x: isA ? -2.4 : 2.4, h: 0, dir: isA ? 1 : -1, lg: 0, sw: -0.55, rot: 0, lean: 0.08, hip: 0.56, run: 0, len: 1.2, hy: 0.05}, q;
+  var M = MOVES[ex.mv], isA = k === ex.A, hit = M.hit, s = {x: isA ? -2.4 : 2.4, h: 0, dir: isA ? 1 : -1, lg: 0, sw: -0.55, rot: 0, lean: 0.08, hip: 0.62, run: 0, len: 1.2, hy: 0.05}, q;
   s.h = Math.abs(Math.sin(c * 7 + (isA ? 0 : 1))) * 0.07; s.sw = swing(c, M.cl, !isA);
   var kn = isA ? 0 : clamp((c - hit) / 0.7, 0, 1), post = c - hit, B = isA ? 0 : 1;
   if (ex.mv === 'rally') { q = kf(c, [[0.4, 0], [1.2, 0], [2.6, 2], [3.2, 2], [4.8, -1.9], [5.4, -1.4], [6.3, 0]]); s.x = q + (isA ? -1 : 1) * kf(c, [[0.3, 2.4], [1.2, 1.05], [4.8, 1.05], [5.3, 1.9], [5.95, 1.9], [6.25, 1.05]]); s.run = c > 0.4 && c < 5 ? 1 : 0; s.lean = isA === (c < 3) ? 0.3 : -0.05; }
   if (ex.mv === 'flip') { if (isA) { s.x = kf(c, [[0.4, -2.4], [1, -1.05], [2.1, -1.05], [2.5, -2.3], [2.7, -2.1], [3.9, 2.5, lin], [4.7, 2.6], [5.2, 2.3]]); q = clamp((c - 2.7) / 1.2, 0, 1); s.h += Math.sin(q * Math.PI) * 2.6; s.rot = 6.283 * q; if (q > 0 && q < 1) s.sw = 0.9; s.dir = c > 3.75 ? -1 : 1; if (c > 2.4 && c < 2.7) s.hip = 0.35; } else { s.x = kf(c, [[0.4, 2.4], [1, 1.05], [2.1, 1.05], [2.7, 0.4], [5, 0.2]]); s.dir = c > 4.3 ? 1 : -1; if (c > 2.8 && c < 3.6) s.sw = -1.5; s.head = c > 2.7 && c < 3.9 ? 0.35 : 0; } }
-  if (ex.mv === 'dash') { q = isA ? -1 : 1; s.x = kf(c, [[0.2, q * 2.4], [0.9, q * 3.6], [1.95, q * 3.7], [2.25, -q * 3.2, lin], [2.6, -q * 3.5, eo], [9, -q * 3.5]]); s.hip = kf(c, [[0.4, 0.56], [1.2, 0.36], [1.9, 0.33], [2.3, 0.4], [3.6, 0.4], [4.2, 0.56]]); s.lean = kf(c, [[0.5, 0.1], [1.3, 0.55], [2.4, 0.5], [3.8, 0.4], [4.4, 0.05]]); s.sw = c < 1.95 ? kf(c, [[0.4, -0.6], [1.2, 2.5]]) : kf(c, [[1.95, 2.5], [2.12, -0.2], [2.4, 0.15], [4, 0.15], [4.5, -1.3]]); s.dash = c > 1.9 && c < 2.4; s.aura = c < 2; s.h = 0; if (!isA && c > hit - 0.1) s.lean = -0.2; }
+  if (ex.mv === 'dash') { q = isA ? -1 : 1; s.x = kf(c, [[0.2, q * 2.4], [0.9, q * 3.6], [1.95, q * 3.7], [2.25, -q * 3.2, lin], [2.6, -q * 3.5, eo], [9, -q * 3.5]]); s.hip = kf(c, [[0.4, 0.62], [1.2, 0.36], [1.9, 0.33], [2.3, 0.4], [3.6, 0.4], [4.2, 0.56]]); s.lean = kf(c, [[0.5, 0.1], [1.3, 0.55], [2.4, 0.5], [3.8, 0.4], [4.4, 0.05]]); s.sw = c < 1.95 ? kf(c, [[0.4, -0.6], [1.2, 2.5]]) : kf(c, [[1.95, 2.5], [2.12, -0.2], [2.4, 0.15], [4, 0.15], [4.5, -1.3]]); s.dash = c > 1.9 && c < 2.4; s.aura = c < 2; s.h = 0; if (!isA && c > hit - 0.1) s.lean = -0.2; }
   if (ex.mv === 'lock') { q = kf(c, [[1.4, 0], [2.4, 1.1], [3.4, -1.3], [4.2, 0.3], [4.7, 0]]) + (c > 1.4 && c < 4.7 ? Math.sin(c * 45) * 0.03 : 0); s.x = q + (isA ? -1 : 1) * kf(c, [[0.3, 2.4], [1.15, 0.85], [4.9, 0.85], [5.25, 2.6, eo], [5.9, 2.6], [6.35, isA ? 0.7 : 1.6]]); if (c > 1.2 && c < 4.95) { s.sw = -0.95; s.hy = -0.12; s.lean = 0.42; s.hip = 0.5; s.lgS = 0.5; } if (c > 4.95 && c < 5.3) { s.h += Math.sin((c - 4.95) / 0.35 * Math.PI) * 0.8; s.lean = -0.25; } }
   if (ex.mv === 'air') { var sg = isA ? -1 : 1, J = [[1.0, 1.0, 1.7], [2.4, 1.0, 2.3], [3.8, 1.0, 2.8]]; s.x = kf(c, [[0.2, sg * 2.4], [1.0, sg * 2.0], [2.0, -sg * 2.0, lin], [2.4, -sg * 2.1], [3.4, sg * 2.1, lin], [3.8, sg * 2.2], [4.8, -sg * 2.2, lin], [5.7, -sg * 2.2], [6.3, isA ? 0.0 : 2.2 * -sg]]); J.forEach(function (j) { var p = (c - j[0]) / j[1]; if (p > 0 && p < 1) { s.h += Math.sin(p * Math.PI) * j[2]; s.air = 1; if (j[2] > 2) s.rot = (isA ? 1 : -1) * 0; if (j[2] > 2.5) s.rot = -6.283 * sm(p); } }); var L = c < 1.55 ? 1 : c < 2.95 ? -1 : c < 4.35 ? 1 : -1; s.dir = (isA ? 1 : -1) * L; }
   if (ex.mv === 'dodge') { if (!isA) { s.x = kf(c, [[0.4, 2.4], [0.9, 1.7], [1.5, 1.5], [2.2, 0.9], [2.8, 0.3], [3.6, 0.2], [4.6, 0.4], [6, 0.7]]); [1.3, 2.0, 2.7].forEach(function (x) { s.lg = Math.max(s.lg, 1 - Math.min(1, Math.abs(c - x) / 0.28)); }); if (s.lg > 0.1) s.sw = -0.05; if (c > 2.9 && c < 4) { s.lean = 0.35; s.hip = 0.45; } } else { s.x = kf(c, [[0.4, -2.4], [0.9, -0.6], [1.3, -0.8], [2.0, -1.2], [2.55, -1.6], [3.4, -4.0, lin], [4.0, -4.0], [4.6, -0.9], [5.2, -1.8], [6.2, -1.35]]); q = clamp((c - 2.6) / 0.8, 0, 1); s.h += Math.sin(q * Math.PI) * 1.9; s.rot = -6.283 * q; s.lean = kf(c, [[1.05, 0.1], [1.3, -0.65], [1.6, 0.1]]); if (Math.abs(c - 2.0) < 0.3) s.hip = 0.28; s.run = c > 4 && c < 4.7 ? 1 : 0; } }
@@ -691,7 +691,7 @@ function snowX(k, t) { var s = k ? 1 : -1; return s * (3.15 + 0.55 * Math.sin(t 
 function snowDraw(t) {
   var pl = race.pl, u = U * 1.5, gy = H * 0.87, near = sm(clamp(1 - Math.abs(t - pl.fin) / 0.9, 0, 1)), z = 1 + 0.12 * near + 0.03 * Math.sin(t * 0.4), sh = [0, 0], hp = [HP, HP], ps = [], tl = t < 0 ? 0 : t, wr = W / 2 / u, F = Math.min(1, (wr - 0.7) / 4.1);
   var X = [snowX(0, tl) * F, snowX(1, tl) * F];
-  [0, 1].forEach(function (k) { var v = snowX(k, tl + 0.05) - snowX(k, tl - 0.05); ps[k] = {dir: k ? -1 : 1, h: 0, hip: 0.58, lean: 0.08, feet: runFeet(t * 12, clamp(Math.abs(v) * 3, 0, 0.26)), hand: [0.28, 0.32], back: [-0.25, 0.35], head: 0, snow: 0, wind: 0.3}; });
+  [0, 1].forEach(function (k) { var v = snowX(k, tl + 0.05) - snowX(k, tl - 0.05); ps[k] = {dir: k ? -1 : 1, h: 0, hip: 0.67, lean: 0.02, feet: runFeet(t * 12, clamp(Math.abs(v) * 3, 0, 0.24)), hand: [0.3, 0.5], back: [-0.27, 0.55], head: 0, snow: 0, wind: 0.3}; });
   var balls = [], pops = [];
   pl.th.forEach(function (e) {
     var w = e.big ? 1.3 : 0.2, r = t - e.t, tgt = 1 - e.by, at = e.t + w + e.fl; if (r < 0 || r > w + e.fl + 2.6) { if (e.res === 'hit' && r > 0) { hp[tgt] -= e.big ? 2 : 1; ps[tgt].snow += e.big ? 5 : 3; } return; }
