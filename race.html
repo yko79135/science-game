@@ -295,11 +295,11 @@ function sp(name, x, y, h, flip) { // bottom-centre anchored sprite
   var i = ART[name]; if (!i) { if (name === 'sp-pine' || name === 'sp-lights') pine(x, y, h * 0.8); return; }
   var w = h * i.width / i.height; g.save(); g.translate(x, y); if (flip) g.scale(-1, 1); g.drawImage(i, -w / 2, -h, w, h); g.restore();
 }
-var bgCache = {}, HZ = {'bg-fence': [0.645, 0.72], 'bg-skate': [0.515, 0.43], 'bg-snow': [0.703, 0.71]}; // where the floor starts: in the picture, on the screen
+var bgCache = {}, HZ = {'bg-fence': [0.703, 0.70], 'bg-skate': [0.515, 0.43], 'bg-snow': [0.703, 0.71]}; // where the floor starts: in the picture, on the screen
 function bgFit(name, z, cx, cy) { // cover the screen, zoomed about a point
   var key = name + W + 'x' + H, c = bgCache[key], i = ART[name];
   if (!i) { var s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#0a1a3d'); s.addColorStop(1, '#3c5f98'); g.fillStyle = s; g.fillRect(0, 0, W, H); g.fillStyle = '#e9f0fa'; g.fillRect(0, H * 0.7, W, H * 0.3); return; }
-  if (!c) { var m = name === 'bg-fence' ? 1.03 : 1.12, q = HZ[name], k = Math.max(W * m / i.width, H * q[1] / (i.height * q[0]), H * (1.03 - q[1]) / (i.height * (1 - q[0]))); c = bgCache[key] = canvas(Math.round(i.width * k), Math.round(i.height * k)); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); }
+  if (!c) { var m = 1.12, q = HZ[name], k = Math.max(W * m / i.width, H * q[1] / (i.height * q[0]), H * (1.03 - q[1]) / (i.height * (1 - q[0]))); c = bgCache[key] = canvas(Math.round(i.width * k), Math.round(i.height * k)); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); }
   g.save(); g.translate(cx, cy); g.scale(z, z); g.translate(-cx, -cy); g.drawImage(c, (W - c.width) / 2, H * HZ[name][1] - c.height * HZ[name][0]); g.restore();
 }
 function bgScroll(name, off, bottom) { // panorama, mirrored so the seams match
@@ -642,7 +642,7 @@ function fenceDraw(t) {
   if (ex.mv === 'lock' && c > 1.3 && c < 4.95 || ex.mv === 'final' && c > 3.1 && c < 6.1) { var pw = ex.mv === 'final' ? 1.5 : 0.7 + (c - 1.3) * 0.22, f = (c * 9) % 1; sparks(mxx, myy, f * 0.3, 0.3, uz * pw, Math.floor(c * 9)); sparks(mxx, myy, ((c * 9 + 0.5) % 1) * 0.3, 0.3, uz * pw, Math.floor(c * 9 + 0.5) + 50); }
   if (ex.mv === 'dash' && c > 2 && c < 2.6) { g.strokeStyle = '#fff'; g.globalAlpha = 1 - (c - 2) / 0.6; g.lineWidth = uz * 0.09; g.beginPath(); g.moveTo(SX(cx - 4), gy - uz * 1.15); g.lineTo(SX(cx + 4), gy - uz * 1.05); g.stroke(); g.globalAlpha = 1; }
   var v = st[1 - ex.A]; if (post > -0.02) { sparks(SX(v.x), gy - (v.h + 1.1) * uz, post, 0.55, uz * 2.2, 77); burst(SX(v.x), gy - (v.h + 1.1) * uz, post, 1, 34, ['#ffd166', '#fff', '#ff8a9a', '#8fd6ff'], uz * 2.4, 3, uz * 0.7); }
-  g.restore(); 
+  g.restore(); snowfall(t, 60, 20);
   if (near > 0.35 && post < 0.35) focusLines(SX(v.x), gy - uz * 1.1, near * 0.55, Math.floor(t * 14));
   flash(post, 0.14); if (ex.mv === 'final') flash(c - 3, 0.35); if (ex.mv === 'dash') flash(c - 2.08, 0.18);
   if (!last && post > 0.05) bigText(ex.mv === 'final' ? '승리의 한 방!!' : '득점! +1', H * 0.27, (post - 0.05) / 1.7, COL[ex.A] === COL[0] ? '#ff9aa6' : '#9fd4ff');
