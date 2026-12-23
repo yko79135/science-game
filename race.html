@@ -342,18 +342,27 @@ function limb(u, x1, y1, x2, y2, a, b, bend, w, col) {
   return j;
 }
 function shoulder(p) { var hip = p.hip || 0.62, l = p.lean || 0; return [Math.sin(l) * 0.5, -hip - Math.cos(l) * 0.5, l, hip]; }
+function armAt(S) { return [S[0] + Math.cos(S[2]) * 0.15, S[1] + 0.14 + Math.sin(S[2]) * 0.15]; } // front shoulder: at the side of the chest, clear of the chin
 function toWorld(x, y, u, p, lx, ly) { // local point -> screen
   var r = p.rot || 0, cy = -0.95, dx = lx, dy = ly - cy, X = dx * Math.cos(r) - dy * Math.sin(r), Y = dx * Math.sin(r) + dy * Math.cos(r) + cy; return [x + (p.dir || 1) * X * u, y + Y * u];
 }
 function blade(x, y, u, p, len) { // sword hand + tip on screen
-  var s = shoulder(p), h = p.hand || [0.4, 0.1], j = ik(s[0], s[1] + 0.06, s[0] + h[0], s[1] + h[1], 0.27, 0.27, 1), a = p.sw || 0;
+  var s = shoulder(p), h = p.hand || [0.4, 0.1], m = armAt(s), j = ik(m[0], m[1], s[0] + h[0], s[1] + h[1], 0.27, 0.27, 1), a = p.sw || 0;
   return [toWorld(x, y, u, p, j[2], j[3]), toWorld(x, y, u, p, j[2] + Math.cos(a) * len, j[3] + Math.sin(a) * len)];
+}
+function chin(spr) { // where the chin is in a face picture (0..1): the lowest solid row and its middle
+  if (spr._chin) return spr._chin; var r = [0.5, 0.95];
+  try {
+    var n = 60, c = document.createElement('canvas'); c.width = c.height = n; var x = c.getContext('2d'); x.drawImage(spr, 0, 0, n, n); var d = x.getImageData(0, 0, n, n).data;
+    for (var j = n - 1; j > n / 2; j--) { var a = n, b = -1; for (var i = 0; i < n; i++) if (d[(j * n + i) * 4 + 3] > 120) { a = Math.min(a, i); b = i; } if (b - a > n * 0.16) { r = [clamp((a + b + 1) / 2 / n, 0.36, 0.64), (j + 1) / n]; break; } }
+  } catch (e) {}
+  return spr._chin = r;
 }
 function puppet(x, y, u, k, p, t) {
   var s = suit(k), spr = face(k), S = shoulder(p), d = p.dir || 1, ft = p.feet || [[-0.18, 0], [0.18, 0]], hd = p.hand || [0.22, 0.42], bh = p.back || [-0.22, 0.42], hip = [0, -S[3]];
   var pants = p.pants || '#2b3a55', coat = p.coat || s.coat;
   g.save(); g.translate(x, y); if (p.alpha != null) g.globalAlpha = p.alpha; g.scale(d * (p.flat || 1), 1); g.translate(0, -0.95 * u); g.rotate(p.rot || 0); g.translate(0, 0.95 * u);
-  limb(u, S[0] - 0.05, S[1] + 0.06, S[0] + bh[0], S[1] + bh[1], 0.27, 0.27, 1, 0.15, coat); // back arm
+  limb(u, S[0] - 0.12, S[1] + 0.12, S[0] + bh[0], S[1] + bh[1], 0.27, 0.27, 1, 0.15, coat); // back arm
   var foot = function (f) { // boots, skates or skis
     var q = limb(u, hip[0] + (f === ft[0] ? -0.07 : 0.07), hip[1], f[0], f[1] - 0.06, 0.32, 0.32, -1, 0.17, pants);
     g.save(); g.translate(q[2] * u, (q[3] + 0.06) * u); g.rotate(f[2] || 0); g.fillStyle = '#16203a'; rr(-0.13 * u, -0.15 * u, 0.34 * u, 0.17 * u, 0.06 * u); g.fill(); g.fillStyle = p.boot || '#5a3a24'; rr(-0.105 * u, -0.125 * u, 0.29 * u, 0.12 * u, 0.05 * u); g.fill();
@@ -370,13 +379,15 @@ function puppet(x, y, u, k, p, t) {
   g.restore();
   // scarf
   var wv = Math.sin(t * 11) * 0.07, sf = p.wind == null ? 0.35 : p.wind; g.strokeStyle = s.body; g.lineCap = 'round'; g.lineWidth = 0.13 * u; g.beginPath(); g.moveTo((S[0] - 0.1) * u, (S[1] - 0.03) * u); g.quadraticCurveTo((S[0] - 0.25 - sf * 0.5) * u, (S[1] + 0.02 + wv) * u, (S[0] - 0.3 - sf) * u, (S[1] + 0.3 - sf * 0.35 - wv) * u); g.stroke();
-  // neck, then the head sitting on it (the chin overlaps the collar however far the body leans)
-  var hx = S[0] + Math.sin(S[2]) * 0.14, hy = S[1] - 0.4 + Math.abs(Math.sin(S[2])) * 0.08;
-  [['#16203a', 0.36], [coat, 0.3]].forEach(function (n) { g.strokeStyle = n[0]; g.lineWidth = n[1] * u; g.beginPath(); g.moveTo((S[0] - Math.sin(S[2]) * 0.12) * u, (S[1] + 0.12) * u); g.lineTo(hx * u, (hy + 0.22) * u); g.stroke(); });
-  var hs = 1.12 * u; g.save(); g.translate(hx * u, hy * u); g.rotate((p.head || 0) - (p.rot || 0) * (p.keepHead ? 1 : 0)); g.scale(d * (1 + (p.squash || 0)), 1 - (p.squash || 0)); g.drawImage(spr, -hs / 2, -hs / 2, hs, hs); if (p.over) p.over(hs); g.restore();
-  g.strokeStyle = s.body; g.lineWidth = 0.14 * u; g.beginPath(); g.moveTo((S[0] - 0.17) * u, (S[1] - 0.01) * u); g.lineTo((S[0] + 0.17) * u, (S[1] + 0.01) * u); g.stroke();
+  // collar and scarf wrapped around the neck, tilted with the body; the chin then rests on the scarf, whatever the face's shape
+  var bx = S[0] - Math.sin(S[2]) * 0.03, by = S[1] + 0.03, tl = S[2] * 0.7, cb = chin(spr), hs = 1.12 * u;
+  g.save(); g.translate(bx * u, by * u); g.rotate(tl);
+  g.fillStyle = '#16203a'; rr(-0.225 * u, -0.17 * u, 0.45 * u, 0.29 * u, 0.12 * u); g.fill(); g.fillStyle = s.body; rr(-0.198 * u, -0.143 * u, 0.396 * u, 0.236 * u, 0.1 * u); g.fill();
+  g.strokeStyle = 'rgba(0,0,0,.2)'; g.lineWidth = 0.022 * u; g.beginPath(); g.moveTo(-0.15 * u, 0.0); g.quadraticCurveTo(0, 0.075 * u, 0.15 * u, 0.0); g.stroke(); g.restore();
+  g.save(); g.translate((bx + Math.sin(tl) * 0.02) * u, (by - 0.015) * u); g.rotate((p.head || 0) + S[2] * 0.3 - (p.rot || 0) * (p.keepHead ? 1 : 0)); // turns on the chin, so the head never leaves the neck
+  g.scale(1 + (p.squash || 0), 1 - (p.squash || 0)); g.translate(-d * (cb[0] - 0.5) * hs, (0.5 - cb[1]) * hs); g.scale(d, 1); g.drawImage(spr, -hs / 2, -hs / 2, hs, hs); if (p.over) p.over(hs); g.restore();
   // front arm (+ candy-cane sword)
-  var A = limb(u, S[0] + 0.05, S[1] + 0.06, S[0] + hd[0], S[1] + hd[1], 0.27, 0.27, 1, 0.15, coat);
+  var sh = armAt(S), A = limb(u, sh[0], sh[1], S[0] + hd[0], S[1] + hd[1], 0.27, 0.27, 1, 0.15, coat);
   if (p.sword) { var L = p.sword; g.save(); g.translate(A[2] * u, A[3] * u); g.rotate(p.sw || 0); if (p.glow) { g.shadowColor = p.glow; g.shadowBlur = 28; } g.lineCap = 'round'; g.strokeStyle = '#16203a'; g.lineWidth = 0.15 * u; g.beginPath(); g.moveTo(-0.1 * u, 0); g.lineTo(L * u, 0); g.stroke(); g.shadowBlur = 0; g.lineWidth = 0.1 * u; g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(-0.1 * u, 0); g.lineTo(L * u, 0); g.stroke(); g.strokeStyle = p.glow ? '#ffb000' : '#e0263c'; g.lineCap = 'butt'; for (q = 0; q < 6; q++) { g.beginPath(); g.moveTo((0.08 + q * L / 6) * u, -0.04 * u); g.lineTo((0.14 + q * L / 6) * u, 0.04 * u); g.stroke(); } g.lineCap = 'round'; g.strokeStyle = '#e0263c'; g.beginPath(); g.arc(-0.1 * u, 0.13 * u, 0.13 * u, -Math.PI / 2, Math.PI * 0.6, true); g.stroke(); g.restore(); }
   g.fillStyle = '#16203a'; g.beginPath(); g.arc(A[2] * u, A[3] * u, 0.115 * u, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(A[2] * u, A[3] * u, 0.09 * u, 0, 7); g.fill();
   g.restore();
