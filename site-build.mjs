@@ -50,6 +50,27 @@ const PINBALL = [
   ["document.getElementById('win').classList.remove('hidden');", "document.getElementById('win').classList.remove('hidden'); if (window.fitWinners) fitWinners();"],
   // the song plays from 3-2-1 until the winners are known
   ["var live = running && !!engine && marbles.length > 0;", "var live = running && !!engine && marbles.length > 0 && !winShown;"],
+  // 스페셜 디럭스, last exit (user, 12/24): when the first ball gets to the gap at the bottom, all five helpers gather there and keep knocking the balls back up.
+  // It lasts 9 s, then slows down for 3 s; after that they leave the exit alone, so every draw finishes. They hit whoever is there.
+  ["  function live(m) { return marbles.indexOf(m) >= 0; }", `  var EXIT = {x: 450, y: 6060}, FULL = 540, EASE = 180, siege = null, SPOT = [-280, -150, -40, 90, 200]; // helpers left, right, left, right, left; 240 apart on each side
+  function sieging() { return !!siege && tick < siege.end && !winShown; }
+  function guard() {
+    if (!siege && started && !winShown && marbles.some(function (m) { return m.position.y > EXIT.y - 130; })) {
+      siege = {end: tick + FULL + EASE}; elves.forEach(function (e, i) { e.re = 0; e.cd = 20 + i * 14; });
+      banner.textContent = '🚨 방해꾼 총출동! 출구를 막아라! 🚨';
+    } else if (siege && !siege.over && !sieging()) { siege.over = true; if (on) banner.textContent = '✨ SPECIAL DELUXE MODE · 방해꾼 출동! 🎄'; }
+  }
+  window.crazyCam = function (y) { return on && sieging() ? EXIT.y - viewH * 0.72 : y; }; // the camera stays on the exit
+  function live(m) { return marbles.indexOf(m) >= 0; }`],
+  ["    shots = []; fx = []; parts = [];\n  }\n  reset();", "    shots = []; fx = []; parts = []; if (siege && !siege.over && on) banner.textContent = '✨ SPECIAL DELUXE MODE · 방해꾼 출동! 🎄'; siege = null;\n  }\n  reset();"],
+  ["m.position.y < FINISH - 150; });\n    if (!c.length) return null;", "m.position.y < FINISH - 150 && (!siege || (sieging() ? m.position.y > EXIT.y - 300 && m.position.y < EXIT.y + 60 : m.position.y < EXIT.y - 500)); });\n    if (!c.length) return null;"],
+  ["function lead(m, T) { return", "function lead(m, T) { if (sieging()) return {x: EXIT.x + rnd(-70, 70), y: EXIT.y + rnd(-20, 50)}; return"],
+  ["    marbles.forEach(function (m) {\n      if (busy(m)) return;\n      var dx = m.position.x - x,", "    if (sieging()) { up *= 0.8; lift = lift ? lift * 0.3 : 0; } // back up into the funnel, not out of sight\n    marbles.forEach(function (m) {\n      if (busy(m)) return;\n      var dx = m.position.x - x,"],
+  ["    updraft();\n    // top limit", "    updraft(); guard(); var sg = sieging(), slow = sg && tick > siege.end - EASE;\n    // top limit"],
+  ["          e.ty = chooseY(", "          if (sg) { e.ty = clamp(EXIT.y + SPOT[elves.indexOf(e)], top, bot); e.re = 30; } else e.ty = chooseY("],
+  ["clamp(e.ty - e.y, -5.5, 5.5);", "clamp(e.ty - e.y, sg ? -11 : -5.5, sg ? 11 : 5.5);"],
+  [": rnd(250, 430); }", ": rnd(250, 430); if (sg) { e.wind = 24; e.cd = rnd(60, 110) * (slow ? 2.5 : 1); } }"],
+  ["      target = Math.max(0, Math.min(H - viewH, target));", "      if (window.crazyCam) target = crazyCam(target);\n      target = Math.max(0, Math.min(H - viewH, target));"],
 ];
 const add = (h, src) => h.includes(src) ? h : h.includes('</body>') ? h.replace(/<\/body>(?![\s\S]*<\/body>)/, `<script src="${src}"></script></body>`) : h + `<script src="${src}"></script>`;
 for (const f of await fs.readdir('public')) {
