@@ -435,7 +435,7 @@ function puppet(x, y, u, k, p, t) {
   var bx = S[0] - Math.sin(S[2]) * 0.03, by = S[1] + 0.03, tl = S[2] * 0.7, cb = chin(spr), hs = 1.12 * u;
   if (!xb || v === 'fence') { g.save(); g.translate(bx * u, by * u); g.rotate(tl); // the winter coats have a painted collar of their own
   g.fillStyle = '#16203a'; rr(-0.225 * u, -0.17 * u, 0.45 * u, 0.29 * u, 0.12 * u); g.fill(); g.fillStyle = s.body; rr(-0.198 * u, -0.143 * u, 0.396 * u, 0.236 * u, 0.1 * u); g.fill();
-  g.strokeStyle = 'rgba(0,0,0,.2)'; g.lineWidth = 0.022 * u; g.beginPath(); g.moveTo(-0.15 * u, 0.0); g.quadraticCurveTo(0, 0.075 * u, 0.15 * u, 0.0); g.stroke(); g.restore(); } else { bx += Math.sin(S[2]) * 0.06; by -= 0.05; }
+  g.strokeStyle = 'rgba(0,0,0,.2)'; g.lineWidth = 0.022 * u; g.beginPath(); g.moveTo(-0.15 * u, 0.0); g.quadraticCurveTo(0, 0.075 * u, 0.15 * u, 0.0); g.stroke(); g.restore(); } else { bx += Math.sin(S[2]) * 0.06; by -= spr._low ? -0.01 : 0.05; }
   g.save(); g.translate((bx + Math.sin(tl) * 0.02) * u, (by - 0.015) * u); g.rotate((p.head || 0) + S[2] * 0.3 - (p.rot || 0) * (p.keepHead ? 1 : 0)); // turns on the chin, so the head never leaves the neck
   g.scale(1 + (p.squash || 0), 1 - (p.squash || 0)); g.translate(-d * (cb[0] - 0.5) * hs, (0.5 - cb[1]) * hs); g.scale(d, 1); g.drawImage(spr, -hs / 2, -hs / 2, hs, hs); if (p.over) p.over(hs); g.restore();
   nearArm();
