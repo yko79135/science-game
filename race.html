@@ -352,6 +352,17 @@ function swordArm(p, m) { // the forearm follows the sword, as in real fencing: 
   var a = p.sw || 0, f = clamp(a > 0 ? a * 0.6 : a, -1.5, 0.8), e = f < -0.9 ? lerp(0.7, 1.35, clamp((f + 1.5) / 0.6, 0, 1)) : lerp(1.35, 0.1, clamp((f + 0.5) / 2, 0, 1)), q = f + e * (1 - 0.88 * (p.reach || 0)), x = m[0] + Math.cos(q) * 0.27, y = m[1] + Math.sin(q) * 0.27;
   return [x, y, x + Math.cos(f) * 0.27, y + Math.sin(f) * 0.27];
 }
+function trim(u, p, t) { // holly on the guard, a red bow with a small gold bell at the end of the handle (drawn in the sword's frame)
+  g.save(); g.scale(u, u); g.lineJoin = g.lineCap = 'round'; g.strokeStyle = '#101a3a'; g.lineWidth = 0.012;
+  g.save(); g.translate(0.4, 0.035); g.scale(0.78, 0.78);
+  [-2.35, 0.75].forEach(function (a) { g.save(); g.rotate(a); g.fillStyle = '#1f9a4c'; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(0.02, -0.045, 0.045, -0.03); g.quadraticCurveTo(0.06, -0.05, 0.08, -0.025); g.quadraticCurveTo(0.095, -0.025, 0.115, 0); g.quadraticCurveTo(0.095, 0.025, 0.08, 0.025); g.quadraticCurveTo(0.06, 0.05, 0.045, 0.03); g.quadraticCurveTo(0.02, 0.045, 0, 0); g.fill(); g.stroke(); g.restore(); });
+  [[-0.014, 0.012], [0.018, 0.012], [0.002, -0.016]].forEach(function (b) { g.fillStyle = '#e0162e'; g.beginPath(); g.arc(b[0], b[1], 0.02, 0, 7); g.fill(); g.stroke(); }); g.restore();
+  g.translate(-0.015, 0.045); g.rotate(-(p.sw || 0) + Math.sin(t * 7) * 0.16 + (p.wind || 0) * 0.5); // hangs down whichever way the sword points
+  g.fillStyle = '#d3132b'; [[-0.045, 0.15], [0.035, 0.165]].forEach(function (e) { g.beginPath(); g.moveTo(-0.012, 0); g.lineTo(e[0] - 0.018, e[1]); g.lineTo(e[0], e[1] - 0.018); g.lineTo(e[0] + 0.02, e[1]); g.lineTo(0.012, 0); g.closePath(); g.fill(); g.stroke(); });
+  g.fillStyle = '#ee2740'; [-1, 1].forEach(function (d) { g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(d * 0.03, -0.07, d * 0.105, -0.06, d * 0.1, 0); g.bezierCurveTo(d * 0.1, 0.045, d * 0.03, 0.04, 0, 0); g.fill(); g.stroke(); });
+  g.fillStyle = '#ffc93a'; g.beginPath(); g.arc(0, 0.022, 0.034, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#101a3a'; g.beginPath(); g.arc(0, 0.034, 0.008, 0, 7); g.fill(); g.fillStyle = '#fff6c8'; g.beginPath(); g.arc(-0.011, 0.01, 0.009, 0, 7); g.fill();
+  g.restore();
+}
 function gripAt(j) { return [j[2], j[3]]; } // the sword turns around the wrist
 function blade(x, y, u, p, len) { // sword hand + tip on screen
   var s = shoulder(p), j = swordArm(p, armAt(s)), a = p.sw || 0, c = gripAt(j);
@@ -396,7 +407,10 @@ function puppet(x, y, u, k, p, t) {
     var gold = !!p.glow, HG = ART[gold ? 'sp-sabre-gold' : 'sp-sabre'], q = [[-0.19, -0.1002, 0.65, 0.2539], [-0.19, -0.101, 0.65, 0.2562]][gold ? 1 : 0], bl = function (e, c) { g.fillStyle = c; g.beginPath(); g.moveTo(0.42 * u, (-0.024 - e) * u); g.lineTo((L - 0.03) * u, (-0.008 - e) * u); g.lineTo((L - 0.02) * u, (-0.02 - e) * u); g.lineTo((L + e) * u, (-0.02 - e) * u); g.lineTo((L + e) * u, (0.01 + e) * u); g.lineTo(0.42 * u, (0.024 + e) * u); g.closePath(); g.fill(); };
     if (gold) { g.shadowColor = p.glow; g.shadowBlur = 0.16 * u; } bl(0.027, gold ? 'rgba(255,226,120,.8)' : 'rgba(255,255,255,.65)'); g.shadowBlur = 0; bl(0.013, '#101a3a'); bl(0, gold ? '#ffc62e' : '#d5e0f0');
     g.fillStyle = gold ? '#fff6c8' : '#ffffff'; g.beginPath(); g.moveTo(0.42 * u, -0.019 * u); g.lineTo((L - 0.04) * u, -0.006 * u); g.lineTo(0.42 * u, 0.002 * u); g.fill();
-    if (HG) g.drawImage(HG, q[0] * u, q[1] * u, q[2] * u, q[3] * u); else { line(-0.05, 0.42, 0.1, '#16203a'); line(-0.05, 0.42, 0.055, '#e0263c'); g.strokeStyle = gold ? '#ffc62e' : '#dfe8f5'; g.lineWidth = 0.04 * u; g.beginPath(); g.moveTo(0.42 * u, -0.1 * u); g.quadraticCurveTo(0.46 * u, 0.2 * u, 0, 0.12 * u); g.stroke(); } g.restore(); if (!xb) A = [A[0], A[1], G[0], G[1]]; }
+    // a light Christmas touch: candy-cane stripes that thin out halfway up the blade
+    for (var sq = 0; sq < 9; sq++) { var bx = 0.47 + sq * 0.078, bw = 0.036 - sq * 0.0024, bh2 = 0.024 - (bx - 0.42) / (L - 0.45) * 0.016; g.fillStyle = '#e0162e'; g.beginPath(); g.moveTo(bx * u, bh2 * u); g.lineTo((bx + bw) * u, bh2 * u); g.lineTo((bx + bw + 0.03) * u, -bh2 * u); g.lineTo((bx + 0.03) * u, -bh2 * u); g.fill(); }
+    if (HG) g.drawImage(HG, q[0] * u, q[1] * u, q[2] * u, q[3] * u); else { line(-0.05, 0.42, 0.1, '#16203a'); line(-0.05, 0.42, 0.055, '#e0263c'); g.strokeStyle = gold ? '#ffc62e' : '#dfe8f5'; g.lineWidth = 0.04 * u; g.beginPath(); g.moveTo(0.42 * u, -0.1 * u); g.quadraticCurveTo(0.46 * u, 0.2 * u, 0, 0.12 * u); g.stroke(); } if (HG) trim(u, p, t);
+    g.restore(); if (!xb) A = [A[0], A[1], G[0], G[1]]; }
   if (!xb) { g.fillStyle = '#16203a'; g.beginPath(); g.arc(A[2] * u, A[3] * u, 0.115 * u, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(A[2] * u, A[3] * u, 0.09 * u, 0, 7); g.fill(); }
   var foot = function (f) { // boots, skates or skis
     var hx = hip[0] + (f === ft[0] ? -0.07 : 0.07), o;
