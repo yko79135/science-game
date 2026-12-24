@@ -18,7 +18,7 @@
     var f = ov.firstChild; f.src = url + '?embed=1';
     // a page that goes back to the roulette by itself must not show a second roulette inside this one
     f.addEventListener('load', function () { try { var p = f.contentWindow.location.pathname; if (p === '/' || p === '/index.html') close(); } catch (e) {} });
-    document.body.appendChild(ov); document.documentElement.classList.add('xgOpen');
+    document.body.appendChild(ov); release(); document.documentElement.classList.add('xgOpen');
     if (!(window.history.state && window.history.state.xg)) try { window.history.pushState({xg: 1}, ''); } catch (e) {} // the browser's back button closes the overlay
     setTimeout(function () { try { f.focus(); } catch (e) {} }, 300);
   }
@@ -34,12 +34,18 @@
   window.addEventListener('popstate', close);
   window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data === 'xmasRaceClose') close(); });
   window.xmasOpenGame = function (name) { GAMES.forEach(function (gm) { if (gm[0] === name) open(gm[1]); }); };
-  function counts() { var h = document.getElementById('history'), s = h ? h.textContent : ''; return GAMES.map(function (gm) { return s.split(gm[0]).length - 1; }); }
-  var seen = null, timer = 0;
-  function check() {
-    var n = counts();
-    if (seen) for (var i = 0; i < n.length; i++) if (n[i] > seen[i]) { clearTimeout(timer); timer = setTimeout(open.bind(null, GAMES[i][1]), 1800); break; }
-    seen = n;
+  // From the moment the wheel stops until the page or window appears, the wheel cannot be spun again (user).
+  // lock() is the roulette page's own function: it blocks SPIN (and 관리자 미리보기) the way a running spin does.
+  var held = false, holdT = 0, timer = 0;
+  function hold(ms) {
+    clearTimeout(holdT); held = true; lock(true); holdT = setTimeout(release, ms);
+    if (document.activeElement) document.activeElement.blur(); // so Enter or Space cannot press SPIN behind the window either
+  }
+  function release() { clearTimeout(holdT); if (held) { held = false; lock(false); } }
+  function check() { // a spin has ended: its result is the first line of #history
+    var got = (document.getElementById('history').textContent || '').split('\n')[0].split(' · ')[1];
+    if (got === 'SHIFT' || got === '절대권력') hold(1500); // shift.js opens its window after 1.2 s
+    GAMES.forEach(function (gm) { if (gm[0] === got) { hold(4000); clearTimeout(timer); timer = setTimeout(open.bind(null, gm[1]), 1800); } });
   }
   function boot() {
     var h = document.getElementById('history');
@@ -49,9 +55,8 @@
     var last = document.getElementById('vote') || document.getElementById('pinball');
     if (last && !window.__xmasTest) [['typing', '⌨️ 타자 배틀', function () { open('/typing.html'); }], ['film', '🎬 영상', function () { if (window.xmasPlayVideo) window.xmasPlayVideo(); }]].forEach(function (t) {
       var b = document.createElement('button'); b.id = t[0]; b.type = 'button'; b.className = last.className; b.textContent = t[1];
-      b.onclick = function () { clearTimeout(timer); b.blur(); t[2](); }; last.insertAdjacentElement('afterend', b);
+      b.onclick = function () { clearTimeout(timer); release(); b.blur(); t[2](); }; last.insertAdjacentElement('afterend', b);
     });
-    seen = counts();
     new MutationObserver(check).observe(h, {childList: true, subtree: true, characterData: true});
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
