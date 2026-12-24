@@ -10,12 +10,22 @@
   function put(g, v, part, x, y, w, h) { var m = M[ROW[v] || 0][COL[part]]; g.drawImage(im, m[0], m[1], m[2], m[3], x, y, w, h); }
   function ik(x1, y1, x2, y2, l, bend) { var dx = x2 - x1, dy = y2 - y1, d = Math.min(Math.hypot(dx, dy) || 0.001, l * 2 - 0.002), q = Math.atan2(dy, dx), c = Math.acos(d / 2 / l) * bend; return [x1 + Math.cos(q + c) * l, y1 + Math.sin(q + c) * l, x1 + Math.cos(q) * d, y1 + Math.sin(q) * d]; }
   function two(g, u, v, a, b, x1, y1, x2, y2, l, bend) { var j = ik(x1, y1, x2, y2, l, bend); xmasBody.bone(g, u, v, a, x1, y1, j[0], j[1]); xmasBody.bone(g, u, v, b, j[0], j[1], j[2], j[3]); return j; }
+  // elbow and hand for an arm of a body that faces right. far = the arm behind the body. The chest is painted from the front,
+  // so an elbow never cuts across it, and a forearm only folds forward, the way real elbows do.
+  function elbow(x1, y1, x2, y2, far) {
+    var L = 0.27, dx = x2 - x1, dy = y2 - y1, q = Math.atan2(dy, dx), c = Math.min(1.1, Math.acos(Math.min(Math.hypot(dx, dy) || 0.001, L * 2 - 0.002) / 2 / L)), up = far && dx < 0 && dy < 0.05, a = q + (up ? -c : c), lo = -1.75, hi = 2.7;
+    if (up) { if (a < -Math.PI) a += 2 * Math.PI; } else if (!far) a = Math.max(lo, Math.min(hi, a));
+    var ex = x1 + Math.cos(a) * L, ey = y1 + Math.sin(a) * L, b = Math.atan2(y2 - ey, x2 - ex);
+    if (!far && (b > a + 0.05 || b < -2.2)) b = a < 0 && Math.abs(b) > 2.2 ? -2 : a; // it would fold the wrong way: keep the arm straight
+    return [ex, ey, ex + Math.cos(b) * L, ey + Math.sin(b) * L];
+  }
   window.xmasBody = {
+    arm: function (g, u, v, x1, y1, x2, y2, far) { var j = elbow(x1, y1, x2, y2, far); this.bone(g, u, v, 'arm', x1, y1, j[0], j[1]); this.bone(g, u, v, 'fore', j[0], j[1], j[2], j[3]); return j; },
     // a whole standing figure without a head, facing right, feet at y = 0. o: {hip, feet: [[x, y], [x, y]], hand: [x, y], back: [x, y], held: function drawn between the arms}
     figure: function (g, u, v, o) {
       [[-0.09, o.feet[0]], [0.09, o.feet[1]]].forEach(function (f) { var j = two(g, u, v, 'thigh', 'shin', f[0], -o.hip, f[1][0], f[1][1] - 0.06, 0.27, -1); g.save(); g.translate(j[2] * u, (j[3] + 0.03) * u); xmasBody.boot(g, u, v); g.restore(); });
-      g.save(); g.translate(0, -o.hip * u); xmasBody.torso(g, u, v);
-      two(g, u, v, 'arm', 'fore', -0.17, -0.38, o.back[0], o.back[1], 0.27, 1); if (o.held) o.held(); two(g, u, v, 'arm', 'fore', 0.17, -0.38, o.hand[0], o.hand[1], 0.27, 1); g.restore();
+      g.save(); g.translate(0, -o.hip * u); xmasBody.arm(g, u, v, -0.19, -0.38, o.back[0], o.back[1], 1); xmasBody.torso(g, u, v);
+      if (o.held) o.held(); xmasBody.arm(g, u, v, 0.2, -0.38, o.hand[0], o.hand[1]); g.restore();
     },
     ready: function () { return ok; },
     colors: ['red', 'blue', 'green', 'gold', 'purple', 'cream', 'brown'],
