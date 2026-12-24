@@ -22,7 +22,7 @@
     return done[p];
   };
   // photos turned to one side (-1 = the person looks to the left of the picture): on a body that faces the other way they are mirrored. xmasFaceTurn(picture, name) once per finished face picture, then xmasFaceSide(picture, 1 or -1)
-  var LOOKS = {'박세원': -1, '이승현': -1, '박병도': -1, '이은총': -1, '홍성혜': -1, '홍성철': -1, '김도헌': -1, '김경희': -1, '송재승': -1, '최윤진': -1, '고영찬': -1,
+  var LOOKS = {'박세원': -1, '이승현': -1, '박병도': -1, '이은총': -1, '홍성혜': -1, '홍성철': -1, '김도헌': -1, '김경희': -1, '송재승': -1, '최윤진': -1, '김보경': -1, '고영찬': -1,
     '송경선': 1, '김인걸': 1, '허원강': 1, '임예을': 1, '김은진': 1}; // everyone else looks straight ahead
   window.xmasFaceTurn = function (c, name) {
     if (!LOOKS[name]) return c;
