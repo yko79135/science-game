@@ -348,9 +348,10 @@ function armAt(S) { return [S[0] + Math.cos(S[2]) * 0.2 - Math.sin(S[2]) * 0.11,
 function toWorld(x, y, u, p, lx, ly) { // local point -> screen
   var r = p.rot || 0, cy = -0.95, dx = lx, dy = ly - cy, X = dx * Math.cos(r) - dy * Math.sin(r), Y = dx * Math.sin(r) + dy * Math.cos(r) + cy; return [x + (p.dir || 1) * X * u, y + Y * u];
 }
+function gripAt(j) { var d = Math.hypot(j[2] - j[0], j[3] - j[1]) || 1; return [j[2] + (j[2] - j[0]) / d * 0.065, j[3] + (j[3] - j[1]) / d * 0.065]; } // middle of the sword hand, just past the wrist
 function blade(x, y, u, p, len) { // sword hand + tip on screen
-  var s = shoulder(p), h = p.hand || [0.4, 0.1], m = armAt(s), j = ik(m[0], m[1], s[0] + h[0], s[1] + h[1], 0.27, 0.27, 1), a = p.sw || 0;
-  return [toWorld(x, y, u, p, j[2], j[3]), toWorld(x, y, u, p, j[2] + Math.cos(a) * len, j[3] + Math.sin(a) * len)];
+  var s = shoulder(p), h = p.hand || [0.4, 0.1], m = armAt(s), j = ik(m[0], m[1], s[0] + h[0], s[1] + h[1], 0.27, 0.27, 1), a = p.sw || 0, c = gripAt(j);
+  return [toWorld(x, y, u, p, c[0], c[1]), toWorld(x, y, u, p, c[0] + Math.cos(a) * len, c[1] + Math.sin(a) * len)];
 }
 function chin(spr) { // where the chin is in a face picture (0..1): the lowest solid row and its middle
   if (spr._chin) return spr._chin; var r = [0.5, 0.95];
@@ -382,9 +383,16 @@ function puppet(x, y, u, k, p, t) {
   scarf();
   // The chest is painted turned towards us, so the arm on the leading side is the far one (facing right: the left arm; facing left: the right arm).
   // It goes behind the body, with the candy-cane sword.
-  var sh = armAt(S), A = xb && !p.sword ? XB.arm(g, u, v, sh[0], sh[1], S[0] + hd[0], S[1] + hd[1]) : limb(u, sh[0], sh[1], S[0] + hd[0], S[1] + hd[1], 0.27, 0.27, 1, 0.15, coat, p.sword ? null : v, ['arm', 'fore']);
-  if (p.sword) { var L = p.sword; g.save(); g.translate(A[2] * u, A[3] * u); g.rotate(p.sw || 0); if (p.glow) { g.shadowColor = p.glow; g.shadowBlur = 28; } g.lineCap = 'round'; g.strokeStyle = '#16203a'; g.lineWidth = 0.15 * u; g.beginPath(); g.moveTo(-0.1 * u, 0); g.lineTo(L * u, 0); g.stroke(); g.shadowBlur = 0; g.lineWidth = 0.1 * u; g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(-0.1 * u, 0); g.lineTo(L * u, 0); g.stroke(); g.strokeStyle = p.glow ? '#ffb000' : '#e0263c'; g.lineCap = 'butt'; for (q = 0; q < 6; q++) { g.beginPath(); g.moveTo((0.08 + q * L / 6) * u, -0.04 * u); g.lineTo((0.14 + q * L / 6) * u, 0.04 * u); g.stroke(); } g.lineCap = 'round'; g.strokeStyle = '#e0263c'; g.beginPath(); g.arc(-0.1 * u, 0.13 * u, 0.13 * u, -Math.PI / 2, Math.PI * 0.6, true); g.stroke(); g.restore(); }
-  if (xb && p.sword) limb(u, sh[0], sh[1], S[0] + hd[0], S[1] + hd[1], 0.27, 0.27, 1, 0.15, coat, v, ['arm', 'fore']);
+  var sh = armAt(S), A = xb && !p.sword ? XB.arm(g, u, v, sh[0], sh[1], S[0] + hd[0], S[1] + hd[1]) : xb ? ik(sh[0], sh[1], S[0] + hd[0], S[1] + hd[1], 0.27, 0.27, 1) : limb(u, sh[0], sh[1], S[0] + hd[0], S[1] + hd[1], 0.27, 0.27, 1, 0.15, coat);
+  if (p.sword) { // from the back of the hand to the tip: pommel, handle in the closed hand, round guard, blade
+    if (xb) { XB.bone(g, u, v, 'arm', sh[0], sh[1], A[0], A[1]); XB.sleeve(g, u, v, A[0], A[1], A[2], A[3]); }
+    var G = gripAt(A), L = p.sword, line = function (a, b, w, c) { g.strokeStyle = c; g.lineWidth = w * u; g.beginPath(); g.moveTo(a * u, 0); g.lineTo(b * u, 0); g.stroke(); };
+    g.save(); g.translate(G[0] * u, G[1] * u); g.rotate(p.sw || 0); g.lineCap = 'round';
+    if (!xb) { line(-0.15, 0.12, 0.1, '#16203a'); line(-0.15, 0.12, 0.055, '#e0263c'); }
+    if (p.glow) { g.shadowColor = p.glow; g.shadowBlur = 28; } line(0.19, L, 0.15, '#16203a'); g.shadowBlur = 0; line(0.19, L, 0.1, '#fff'); g.lineCap = 'butt';
+    for (var sq = 0; sq < 6; sq++) { g.strokeStyle = p.glow ? '#ffb000' : '#e0263c'; g.lineWidth = 0.1 * u; g.beginPath(); g.moveTo((0.23 + sq * (L - 0.18) / 6) * u, -0.04 * u); g.lineTo((0.29 + sq * (L - 0.18) / 6) * u, 0.04 * u); g.stroke(); }
+    g.fillStyle = '#e0263c'; g.strokeStyle = '#16203a'; g.lineWidth = 0.025 * u; g.beginPath(); g.ellipse(0.15 * u, 0, 0.042 * u, 0.135 * u, 0, 0, 7); g.fill(); g.stroke();
+    if (xb) XB.grip(g, u); g.restore(); if (!xb) A = [A[0], A[1], G[0], G[1]]; }
   if (!xb) { g.fillStyle = '#16203a'; g.beginPath(); g.arc(A[2] * u, A[3] * u, 0.115 * u, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(A[2] * u, A[3] * u, 0.09 * u, 0, 7); g.fill(); }
   var foot = function (f) { // boots, skates or skis
     var hx = hip[0] + (f === ft[0] ? -0.07 : 0.07), o;
@@ -640,7 +648,7 @@ function fenceState(ex, k, c) { // everything is worked out with the scorer A on
   else if (post > 0) { var away = ex.mv === 'flip' ? -1 : ex.mv === 'dash' ? 0 : ex.mv === 'air' ? (s.dir < 0 ? 1 : -1) : 1, gag = canGag(k); s.x += away * eo(kn) * (gag ? 2.1 : 1.2); s.h = Math.sin(kn * Math.PI) * (gag ? 1.1 : 0.25); s.rot = gag ? -6.283 * sm(kn) : -0.22 * Math.sin(kn * Math.PI); s.star = post < 1.1; s.head = Math.sin(post * 26) * 0.25 * Math.max(0, 1 - post); s.sw = 0.7; s.lean = -0.15; s.aura = 0; }
   if (ex.A === 1) { s.x = -s.x; s.dir = -s.dir; } return s;
 }
-function fencePose(s, c) { var L = s.lg, lg2 = s.lgS || 0, f = s.run ? runFeet(c * 13, 0.26) : [[-0.24 - L * 0.5 - lg2 * 0.4, 0], [0.24 + L * 0.42 + lg2 * 0.2, 0]]; if (s.air || Math.abs(s.rot) > 0.3) f = [[-0.25, -0.22, 0.4], [0.22, -0.3, 0.2]]; return {dir: s.dir, rot: s.rot, lean: s.lean + L * 0.32, hip: s.hip - L * 0.12, feet: f, hand: [0.36 + L * 0.2, s.hy + 0.06 - L * 0.02], backUp: 1, back: [-0.53 - L * 0.06, -0.06 + L * 0.02], sw: s.sw - (s.lean + 0) * 0, sword: s.len, glow: s.glow ? '#ffd23a' : null, coat: '#f3f6fb', pants: '#dfe6f2', head: s.head || 0, star: s.star, wind: 0.35 + L * 0.4}; }
+function fencePose(s, c) { var L = s.lg, lg2 = s.lgS || 0, f = s.run ? runFeet(c * 13, 0.26) : [[-0.24 - L * 0.5 - lg2 * 0.4, 0], [0.24 + L * 0.42 + lg2 * 0.2, 0]]; if (s.air || Math.abs(s.rot) > 0.3) f = [[-0.25, -0.22, 0.4], [0.22, -0.3, 0.2]]; return {dir: s.dir, rot: s.rot, lean: s.lean + L * 0.32, hip: s.hip - L * 0.12, feet: f, hand: [0.5 + L * 0.2, s.hy + 0.06 - L * 0.02], backUp: 1, back: [-0.53 - L * 0.06, -0.06 + L * 0.02], sw: s.sw - (s.lean + 0) * 0, sword: s.len, glow: s.glow ? '#ffd23a' : null, coat: '#f3f6fb', pants: '#dfe6f2', head: s.head || 0, star: s.star, wind: 0.35 + L * 0.4}; }
 function fenceDraw(t) {
   var pl = race.pl, ex = null, sc = [0, 0], c = 0, u = U * 1.62, gy = H * 0.86;
   if (t > 0) t *= pl.sp;
