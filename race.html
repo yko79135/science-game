@@ -288,7 +288,7 @@ function suit(k) { return SLEDS[race.sled[k]]; }
 
 /* ---------- art (falls back to plain drawing until it is loaded) ---------- */
 var ART = {};
-['bg-fence', 'bg-sled', 'bg-skate', 'bg-snow', 'sp-sled', 'sp-pine', 'sp-lights', 'sp-fort', 'sp-gifts', 'sp-lamp', 'sp-rock', 'sp-ramp', 'sp-sword', 'sp-gold'].forEach(function (n) { var i = new Image(); i.onload = function () { ART[n] = i; }; i.src = '/art/' + n + '.webp'; });
+['bg-fence', 'bg-sled', 'bg-skate', 'bg-snow', 'sp-sled', 'sp-pine', 'sp-lights', 'sp-fort', 'sp-gifts', 'sp-lamp', 'sp-rock', 'sp-ramp', 'sp-sabre', 'sp-sabre-gold'].forEach(function (n) { var i = new Image(); i.onload = function () { ART[n] = i; }; i.src = '/art/' + n + '.webp'; });
 function drift(x, y, w) { // a little snow bank in front of a lamp or tree on flat snow
   g.fillStyle = '#d5e4f6'; g.beginPath(); g.ellipse(x, y + w * 0.03, w * 1.06, w * 0.27, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; [[-0.45, 0.02, 0.5, 0.2], [0.42, 0.03, 0.52, 0.19], [0, -0.03, 0.62, 0.27]].forEach(function (q) { g.beginPath(); g.ellipse(x + q[0] * w, y + q[1] * w, q[2] * w, q[3] * w, 0, 0, 7); g.fill(); });
 }
@@ -386,18 +386,17 @@ function puppet(x, y, u, k, p, t) {
     hd = [na[0] - S[0] + n1[0], na[1] - S[1] + n1[1]]; bh = [f1[0] - 0.19 * Math.cos(S[2]) - Math.sin(S[2]) * 0.11, f1[1] + 0.12 - Math.sin(S[2]) * 0.19]; }
   scarf();
   // The chest is painted turned towards us, so the arm on the leading side is the far one (facing right: the left arm; facing left: the right arm).
-  // It goes behind the body, with the candy-cane sword.
+  // It goes behind the body, with the sabre.
   var sh = armAt(S), A = xb && !p.sword ? XB.arm(g, u, v, sh[0], sh[1], S[0] + hd[0], S[1] + hd[1]) : p.sword && xb ? swordArm(p, sh) : limb(u, sh[0], sh[1], S[0] + hd[0], S[1] + hd[1], 0.27, 0.27, 1, 0.15, coat);
-  if (p.sword) { // from the back of the hand to the tip: pommel, handle in the closed hand, round guard, blade
+  if (p.sword) { // painted glove + handle + guard with knuckle bow, then the blade; origin = wrist, blade runs along x
     if (xb) { XB.bone(g, u, v, 'arm', sh[0], sh[1], A[0], A[1]); XB.sleeve(g, u, v, A[0], A[1], A[2], A[3]); }
     var G = gripAt(A), L = p.sword, line = function (a, b, w, c) { g.strokeStyle = c; g.lineWidth = w * u; g.beginPath(); g.moveTo(a * u, 0); g.lineTo(b * u, 0); g.stroke(); };
     g.save(); g.translate(G[0] * u, G[1] * u); g.rotate(p.sw || 0); g.lineCap = 'round';
-    if (!xb) { line(-0.05, 0.42, 0.1, '#16203a'); line(-0.05, 0.42, 0.055, '#e0263c'); }
-    var SW = ART[p.glow ? 'sp-gold' : 'sp-sword']; if (p.glow) { g.shadowColor = p.glow; g.shadowBlur = 28; }
-    if (SW) { var sl = (L - 0.43) * u, sh2 = sl * SW.height / SW.width * 1.4; g.drawImage(SW, 0.43 * u, -sh2 / 2, sl, sh2); g.shadowBlur = 0; g.lineCap = 'butt'; }
-    else { line(0.46, L, 0.15, '#16203a'); g.shadowBlur = 0; line(0.46, L, 0.1, '#fff'); g.lineCap = 'butt';
-    for (var sq = 0; sq < 6; sq++) { g.strokeStyle = p.glow ? '#ffb000' : '#e0263c'; g.lineWidth = 0.1 * u; g.beginPath(); g.moveTo((0.52 + sq * (L - 0.47) / 6) * u, -0.04 * u); g.lineTo((0.58 + sq * (L - 0.47) / 6) * u, 0.04 * u); g.stroke(); } }
-    if (xb) XB.grip(g, u); else { g.fillStyle = '#e0263c'; g.strokeStyle = '#16203a'; g.lineWidth = 0.025 * u; g.beginPath(); g.ellipse(0.42 * u, 0, 0.042 * u, 0.135 * u, 0, 0, 7); g.fill(); g.stroke(); } g.restore(); if (!xb) A = [A[0], A[1], G[0], G[1]]; }
+    // a sport sabre: thin straight blade that tapers to a small folded tip, a light rim around it so it reads from far away
+    var gold = !!p.glow, HG = ART[gold ? 'sp-sabre-gold' : 'sp-sabre'], q = [[-0.19, -0.1002, 0.65, 0.2539], [-0.19, -0.101, 0.65, 0.2562]][gold ? 1 : 0], bl = function (e, c) { g.fillStyle = c; g.beginPath(); g.moveTo(0.42 * u, (-0.024 - e) * u); g.lineTo((L - 0.03) * u, (-0.008 - e) * u); g.lineTo((L - 0.02) * u, (-0.02 - e) * u); g.lineTo((L + e) * u, (-0.02 - e) * u); g.lineTo((L + e) * u, (0.01 + e) * u); g.lineTo(0.42 * u, (0.024 + e) * u); g.closePath(); g.fill(); };
+    if (gold) { g.shadowColor = p.glow; g.shadowBlur = 0.16 * u; } bl(0.027, gold ? 'rgba(255,226,120,.8)' : 'rgba(255,255,255,.65)'); g.shadowBlur = 0; bl(0.013, '#101a3a'); bl(0, gold ? '#ffc62e' : '#d5e0f0');
+    g.fillStyle = gold ? '#fff6c8' : '#ffffff'; g.beginPath(); g.moveTo(0.42 * u, -0.019 * u); g.lineTo((L - 0.04) * u, -0.006 * u); g.lineTo(0.42 * u, 0.002 * u); g.fill();
+    if (HG) g.drawImage(HG, q[0] * u, q[1] * u, q[2] * u, q[3] * u); else { line(-0.05, 0.42, 0.1, '#16203a'); line(-0.05, 0.42, 0.055, '#e0263c'); g.strokeStyle = gold ? '#ffc62e' : '#dfe8f5'; g.lineWidth = 0.04 * u; g.beginPath(); g.moveTo(0.42 * u, -0.1 * u); g.quadraticCurveTo(0.46 * u, 0.2 * u, 0, 0.12 * u); g.stroke(); } g.restore(); if (!xb) A = [A[0], A[1], G[0], G[1]]; }
   if (!xb) { g.fillStyle = '#16203a'; g.beginPath(); g.arc(A[2] * u, A[3] * u, 0.115 * u, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(A[2] * u, A[3] * u, 0.09 * u, 0, 7); g.fill(); }
   var foot = function (f) { // boots, skates or skis
     var hx = hip[0] + (f === ft[0] ? -0.07 : 0.07), o;
