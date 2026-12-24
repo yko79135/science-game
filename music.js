@@ -1,9 +1,11 @@
 /* Site-wide background music. Loops through SONGS on every host page and carries on where it was when the page changes.
    To add a song: put the mp3 in music/ and add a line here (and to the download list in intro.mjs).
-   The opening plays SONGS[0]; when it ends the music crossfades to the next song (intro.js fires xmasintrostart / xmasintroend).
+   The opening plays SONGS[0] (intro.js fires xmasintrostart / xmasintroend). The roulette itself is silent (user, 12/24): on that page music plays only
+   during the opening and while a page is open on top of it (game.js: quiz, photo, pinball, vote, typing). ROULETTE_MUSIC = true brings it back.
    It steps aside while another page or player has its own music: race.html sets __ownMusic, pinball plays its own song. */
 (function () {
   var SONGS = ['/music/opening.mp3', '/music/site-1.mp3', '/music/site-2.mp3', '/music/site-3.mp3'];
+  var ROULETTE_MUSIC = false;
   if (window.xmasMusic) return;
   // a page inside the overlay (game.js: pinball, vote, quiz, photo) keeps the music of the page underneath
   var host = null; try { if (window.parent !== window && window.parent.document) host = window.parent; } catch (e) {}
@@ -33,7 +35,9 @@
     return;
   }
 
-  function busy() { if (ownBusy(window)) return true; var f = document.querySelectorAll('iframe'); for (var i = 0; i < f.length; i++) if (ownBusy(f[i].contentWindow)) return true; return false; }
+  var roulette = /^\/(index(\.html)?|admin(\.html)?)?$/.test(location.pathname), opening = false;
+  function quiet() { return roulette && !ROULETTE_MUSIC && !opening && !document.getElementById('xgOv'); }
+  function busy() { if (quiet() || ownBusy(window)) return true; var f = document.querySelectorAll('iframe'); for (var i = 0; i < f.length; i++) if (ownBusy(f[i].contentWindow)) return true; return false; }
   function get(s, k) { try { return s.getItem(k); } catch (e) { return null; } }
   function set(s, k, v) { try { s.setItem(k, v); } catch (e) {} }
   var on = get(localStorage, 'xmasMusic') !== 'off', watchers = [], blocked = false, gain = 0;
@@ -76,6 +80,7 @@
     if (cur.bad && now && Date.now() - cur.bad > 1500) change(nextOf(cur.i), true);
     else if (want && cur.a.paused && !blocked && !cur.bad) start(cur);
     if (!gain && !cur.a.paused) cur.a.pause();
+    if (!gain && cur.i === 0 && quiet()) change(1, true); // the opening song is only for the opening
     if (!old.a.paused && (!gain || !old.mix)) old.a.pause();
     if (old.a.paused && !old.mix && old.i !== nextOf(cur.i) && cur.a.duration - cur.a.currentTime < 30) load(old, nextOf(cur.i)); // no gap between songs
   }, 80);
@@ -87,8 +92,8 @@
   function wake() { if (!document.hidden) { blocked = false; last = performance.now(); } }
   document.addEventListener('visibilitychange', wake); addEventListener('pageshow', wake); addEventListener('focus', wake);
   // the opening has the first song, the roulette page the next one
-  addEventListener('xmasintrostart', function () { if (cur.i !== 0) change(0); });
-  addEventListener('xmasintroend', function () { change(nextOf(cur.i)); });
+  addEventListener('xmasintrostart', function () { opening = true; if (cur.i !== 0) change(0); });
+  addEventListener('xmasintroend', function () { opening = false; if (!quiet()) change(nextOf(cur.i)); }); // on the silent roulette the song just fades out
   window.xmasMusic = {
     get audio() { return cur.a; }, get other() { return old.a; }, isOn: function () { return on; }, tap: tap,
     toggle: function () { on = !on; set(localStorage, 'xmasMusic', on ? 'on' : 'off'); blocked = false; watchers.forEach(function (f) { try { f(); } catch (e) {} }); },
