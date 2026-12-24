@@ -58,7 +58,7 @@
   }
   var ornaments = null;
   function spr(i) { i = ((i % N) + N) % N; if (sprites) return sprites[i]; if (!ornaments) { ornaments = []; for (var k = 0; k < N; k++) ornaments.push(ornSprite(k)); } return ornaments[i]; }
-  async function tryFaces(p) { var d = await unlock(p); prepVideo(d); var sw = window.xmasFaceSwap ? (await window.xmasFaceSwap(p)).cut : {}; /* newer photos; d itself must stay as it is, it is the video's key */ var out = await Promise.all(d.faces.map(function (f, i) { return faceSprite(sw[d.names[i]] || f); })); sprites = out; names = d.names; return true; }
+  async function tryFaces(p) { var d = await unlock(p); prepVideo(d); var sw = window.xmasFaceSwap ? (await window.xmasFaceSwap(p)).cut : {}; /* newer photos; d itself must stay as it is, it is the video's key */ var out = await Promise.all(d.faces.map(function (f, i) { return faceSprite(sw[d.names[i]] || f).then(function (c) { return window.xmasFaceTurn ? xmasFaceTurn(c, d.names[i]) : c; }); })); sprites = out; names = d.names; return true; }
 
   /* ---------- the video: 🎬 영상 in the menu (button in game.js), or right after the opening ----------
      It shows real people, so the site only holds an encrypted copy (video.enc = 12-byte iv + AES-GCM). Its key is in video-key.json,
@@ -222,9 +222,10 @@
     }
     cx.restore();
   }
-  function drawSprite(i, x, y, size, rot, sx, sy) {
+  function drawSprite(i, x, y, size, rot, sx, sy, dir) { // dir: 1 = the body faces right, -1 = left
+    var s = spr(i); if (dir && window.xmasFaceSide) s = xmasFaceSide(s, dir);
     cx.save(); cx.translate(x, y); if (rot) cx.rotate(rot); if (sx) cx.scale(sx, sy || sx);
-    cx.drawImage(spr(i), -size / 2, -size / 2, size, size); cx.restore();
+    cx.drawImage(s, -size / 2, -size / 2, size, size); cx.restore();
   }
   function drawIntroFaces(t) { // faces thrown out by the 3 intro bursts
     for (var b = 0; b < 3; b++) {
@@ -376,7 +377,7 @@
     }
     cx.restore();
     var bob = a.walk ? -Math.abs(Math.sin(ph)) * u * 0.06 : 0;
-    drawSprite(a.face, a.x, yg - hop + headY + bob, u * 1.18, a.headRot || 0, a.squash ? 1 + a.squash : 0, a.squash ? 1 - a.squash : 0);
+    drawSprite(a.face, a.x, yg - hop + headY + bob, u * 1.18, a.headRot || 0, a.squash ? 1 + a.squash : 0, a.squash ? 1 - a.squash : 0, (a.dir || 1) * (a.scaleX || 1));
   }
   function bubble(txt, x, y, p, col) { // "짝!" / "퍽!" pops
     if (p < 0 || p > 1) return;
@@ -394,12 +395,12 @@
     var u = U;
     cx.strokeStyle = '#6b4220'; cx.lineWidth = u * 0.04; cx.beginPath(); cx.moveTo(x + d * u * 0.5, yg - u * 0.35); cx.lineTo(deerX, yg - u * 0.75); cx.stroke();
     cx.save(); cx.translate(x, yg); cx.scale(d, 1);
-    if (PIC['sp-sled'].naturalWidth && window.xmasBody && xmasBody.ready()) { cx.save(); cx.translate(-u * 0.12, -u * 0.38); xmasBody.torso(cx, u * 0.88, 'red'); cx.restore(); pic('sp-sled', 0, u * 0.05, u * 0.72); cx.restore(); drawSprite(face, x - d * u * 0.12, yg - u * 1.36, u * 1.15, Math.sin(x / 40) * 0.08); return; }
+    if (PIC['sp-sled'].naturalWidth && window.xmasBody && xmasBody.ready()) { cx.save(); cx.translate(-u * 0.12, -u * 0.38); xmasBody.torso(cx, u * 0.88, 'red'); cx.restore(); pic('sp-sled', 0, u * 0.05, u * 0.72); cx.restore(); drawSprite(face, x - d * u * 0.12, yg - u * 1.36, u * 1.15, Math.sin(x / 40) * 0.08, 0, 0, d); return; }
     cx.strokeStyle = '#c9a14a'; cx.lineWidth = u * 0.06; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(-u * 0.6, -u * 0.04); cx.lineTo(u * 0.5, -u * 0.04); cx.quadraticCurveTo(u * 0.78, -u * 0.04, u * 0.7, -u * 0.25); cx.stroke();
     cx.fillStyle = '#c8102e'; rrect(-u * 0.3, -u * 0.85, u * 0.5, u * 0.5, u * 0.14);
     cx.fillStyle = '#9e0f24'; rrect(-u * 0.6, -u * 0.42, u * 1.1, u * 0.3, u * 0.08);
     cx.restore();
-    drawSprite(face, x - d * u * 0.05, yg - u * 1.25, u * 1.15, Math.sin(x / 40) * 0.08);
+    drawSprite(face, x - d * u * 0.05, yg - u * 1.25, u * 1.15, Math.sin(x / 40) * 0.08, 0, 0, d);
   }
 
   /* skits: each runs for SK ms, alternating direction; everything comes from tau = ms into the skit */

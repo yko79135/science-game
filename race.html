@@ -119,7 +119,7 @@ async function faceSprite(src) {
 }
 async function tryPw(p) {
   var d = await unlock(p), sp = await Promise.all(d.faces.map(faceSprite));
-  people = d.names.map(function (n, i) { return {name: n, spr: sp[i]}; });
+  people = d.names.map(function (n, i) { return {name: n, spr: xmasFaceTurn(sp[i], n)}; });
   try { localStorage.setItem('xmasPw', p); } catch (e) {}
 }
 
@@ -380,7 +380,7 @@ function chin(spr) { // where the chin is in a face picture (0..1): the lowest s
   return spr._chin = r;
 }
 function puppet(x, y, u, k, p, t) {
-  var s = suit(k), spr = face(k), S = shoulder(p), d = p.dir || 1, ft = p.feet || [[-0.18, 0], [0.18, 0]], hd = p.hand || [0.27, 0.62], bh = p.back || [-0.26, 0.63], hip = [0, -S[3]];
+  var s = suit(k), d = p.dir || 1, spr = xmasFaceSide(face(k), d), S = shoulder(p), ft = p.feet || [[-0.18, 0], [0.18, 0]], hd = p.hand || [0.27, 0.62], bh = p.back || [-0.26, 0.63], hip = [0, -S[3]];
   var pants = p.pants || '#2b3a55', coat = p.coat || s.coat;
   var v = p.coat ? 'fence' : {red: 'red', blue: 'blue', gold: 'gold', green: 'green'}[s.id], xb = XB.ready();
   g.save(); g.translate(x, y); if (p.alpha != null) g.globalAlpha = p.alpha; g.scale(d * (p.flat || 1), 1); g.translate(0, -0.95 * u); g.rotate(p.rot || 0); g.translate(0, 0.95 * u);
@@ -460,7 +460,7 @@ function vsIntro(t) { // two huge faces slam together, then the countdown takes 
     var off = (1 - inn) * W * 0.6 * (k ? 1 : -1); g.save(); g.translate(off, 0);
     g.fillStyle = k ? '#1f5fa8' : '#a81f38'; g.beginPath(); if (k) { g.moveTo(W * 0.56, -20); g.lineTo(W + 30, -20); g.lineTo(W + 30, H + 20); g.lineTo(W * 0.44, H + 20); } else { g.moveTo(-30, -20); g.lineTo(W * 0.56, -20); g.lineTo(W * 0.44, H + 20); g.lineTo(-30, H + 20); } g.fill();
     g.globalAlpha *= 0.25; g.fillStyle = '#fff'; for (var i = 0; i < 14; i++) { var y = hsh(i, 40 + k) * H, x = ((hsh(i, 42) * W + r * 900 * (k ? -1 : 1)) % W + W) % W; g.fillRect(k ? Math.max(x, W * 0.58) : Math.min(x, W * 0.3), y, W * 0.12, 4); } g.globalAlpha = 1 - out;
-    var cx = k ? W * 0.76 : W * 0.24, b = Math.sin(r * 5 + k) * S * 0.02; g.drawImage(face(k), cx - S / 2, H * 0.44 - S / 2 + b, S, S);
+    var cx = k ? W * 0.76 : W * 0.24, b = Math.sin(r * 5 + k) * S * 0.02; g.drawImage(xmasFaceSide(face(k), k ? -1 : 1), cx - S / 2, H * 0.44 - S / 2 + b, S, S);
     g.font = '900 ' + Math.min(H * 0.13, W * 0.075) + 'px system-ui,"Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = H * 0.018; g.strokeStyle = '#0b1530'; g.strokeText(nm(k), cx, H * 0.82); g.fillStyle = '#fff'; g.fillText(nm(k), cx, H * 0.82); g.restore();
   });
   if (r > 0.42) { var q = clamp((r - 0.42) / 0.25, 0, 1); g.save(); g.translate(W / 2, H * 0.46); g.scale(2.2 - 1.2 * eo(q), 2.2 - 1.2 * eo(q)); g.rotate(-0.12); g.font = '900 ' + H * 0.26 + 'px "XiTitle",Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = H * 0.03; g.strokeStyle = '#4a1010'; g.strokeText('VS', 0, 0); g.fillStyle = '#ffd166'; g.fillText('VS', 0, 0); g.restore(); sparks(W / 2, H * 0.46, r - 0.42, 0.6, H * 0.5, 9); }
@@ -471,7 +471,7 @@ function hud(vals, mid, bars) {
   var bw = Math.min(W * 0.36, U * 6.2), bh = U * 1.15, y = H * 0.025;
   [0, 1].forEach(function (k) {
     var x = k ? W - bw - W * 0.02 : W * 0.02; g.fillStyle = 'rgba(8,16,44,.72)'; rr(x, y, bw, bh, bh / 2); g.fill(); g.strokeStyle = COL[k]; g.lineWidth = 5; g.stroke();
-    var fx = k ? x + bw - bh * 0.55 : x + bh * 0.55, S = bh * 1.3; g.drawImage(face(k), fx - S / 2, y + bh / 2 - S / 2, S, S);
+    var fx = k ? x + bw - bh * 0.55 : x + bh * 0.55, S = bh * 1.3; g.drawImage(xmasFaceSide(face(k), k ? -1 : 1), fx - S / 2, y + bh / 2 - S / 2, S, S);
     g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.textAlign = k ? 'right' : 'left'; g.font = '900 ' + U * 0.44 + 'px system-ui,"Malgun Gothic",sans-serif'; g.fillText(nm(k), k ? fx - bh * 0.75 : fx + bh * 0.75, y + bh * (bars ? 0.32 : 0.52));
     if (bars) { var bx = k ? x + bh * 0.4 : fx + bh * 0.75, w = bw - bh * 1.75; g.fillStyle = '#0008'; rr(bx, y + bh * 0.58, w, bh * 0.24, bh * 0.12); g.fill(); if (bars[k] > 0) { g.fillStyle = bars[k] > 0.5 ? '#5fe08a' : bars[k] > 0.25 ? '#ffd166' : '#ff5b6e'; var ww = w * bars[k]; rr(k ? bx + w - ww : bx, y + bh * 0.58, ww, bh * 0.24, bh * 0.12); g.fill(); } }
     if (vals) { g.fillStyle = '#ffd166'; g.textAlign = k ? 'left' : 'right'; g.font = '900 ' + U * (String(vals[k]).length > 3 ? 0.5 : 0.85) + 'px system-ui,sans-serif'; g.fillText(vals[k], k ? x + bh * 0.4 : x + bw - bh * 0.4, y + bh * (bars ? 0.32 : 0.53)); }
