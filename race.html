@@ -870,6 +870,7 @@ function preselect() {
   }
   preselect(); renderSetup(); bgmPlay();
 })();
+try { var T = window.parent !== window && window.parent.__xmasTest; if (T) { gameSel = T.game; pick[0] = Math.floor(Math.random() * N); pick[1] = (pick[0] + 1 + Math.floor(Math.random() * (N - 1))) % N; } } catch (e) {} // opened from /admin.html: the chosen game and two people are ready to start
 window.__facesReload = async function (pw) { await tryPw(pw); $('lock').style.display = 'none'; if ($('setup').style.display !== 'none') renderSetup(); };
 window.__race = {start: function (a, b, id) { pick = [a, b]; $('setup').style.display = 'none'; cancelAnimationFrame(raf); newGame(id); return race.pl.end; }, draw: function (t) { drawAt(t); return cv.toDataURL('image/jpeg', 0.8); }, get race() { return race; }};
 })();
