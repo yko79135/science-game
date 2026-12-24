@@ -1,4 +1,4 @@
-/* Pinball: a way back that is always on screen (below), and the winners popup (user, 12/24: "엄청 크게"): nearly fills the screen, all winners at once without scrolling. Added to pinball.html by site-build.mjs. */
+/* Pinball: the full-screen buttons (below), and the winners popup (user, 12/24: "엄청 크게"): nearly fills the screen, all winners at once without scrolling. Added to pinball.html by site-build.mjs. */
 (function () {
   var st = document.createElement('style');
   st.textContent = '#win .card{box-sizing:border-box;width:96vw;max-width:none;height:95vh;height:95dvh;max-height:none;display:flex;flex-direction:column;padding:2.5vh 2vw;overflow:hidden}' +
@@ -26,12 +26,13 @@
   };
   addEventListener('resize', window.fitWinners);
 
-  // while the side panel is hidden, three small buttons stay beside the board, in every view and also during a draw (user, 12/24):
+  // full screen (side panel hidden): the board is clean, and three buttons come up when the mouse goes to the top left corner, or on a tap there (user, 12/25):
   // back to the roulette, start the draw, and the 스페셜 디럭스 switch. The last two press the page's own buttons, so both places always agree.
-  var stage = document.getElementById('stage'), aside = document.querySelector('aside'), crazy = document.getElementById('crazyBtn'), bar = document.createElement('div'), sure = 0;
+  var aside = document.querySelector('aside'), crazy = document.getElementById('crazyBtn'), bar = document.createElement('div'), sure = 0, off = 0, wake = 0;
   bar.id = 'sideFix';
-  st.textContent += '#sideFix{display:none;position:fixed;left:8px;top:10px;z-index:8;flex-direction:column;gap:8px;align-items:stretch}' +
-    '#sideFix button{width:100%;margin:0;padding:8px 10px;font-size:16px;line-height:1.25;white-space:nowrap;background:#0f2a1f}#sideFix button.on,#sideFix button.sure{background:#b3282d}';
+  st.textContent += '#sideFix{display:none;position:fixed;left:8px;top:10px;z-index:8;flex-direction:column;gap:8px;align-items:stretch;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s,visibility .18s}' +
+    '#sideFix.show{opacity:1;visibility:visible}#sideFix.live{pointer-events:auto}' +
+    '#sideFix button{width:100%;margin:0;padding:10px 14px;font-size:18px;line-height:1.25;white-space:nowrap;background:#0f2a1f;box-shadow:0 3px 14px rgba(0,0,0,.5)}#sideFix button.on,#sideFix button.sure{background:#b3282d}';
   function btn(f) { var b = document.createElement('button'); b.type = 'button'; b.onclick = function () { b.blur(); f(); }; bar.appendChild(b); return b; }
   var back = btn(function () { if (window.parent !== window) window.parent.postMessage('xmasRaceClose', location.origin); else location.href = '/'; });
   var go = btn(function () { // a running draw is only thrown away on the second press
@@ -39,20 +40,27 @@
     clearTimeout(sure); sure = 0; document.getElementById('goBtn').click(); place();
   });
   var mode = btn(function () { crazy.click(); });
+  back.textContent = '← 룰렛으로';
   document.body.appendChild(bar);
-  function place() { // one line each, or short two-line labels where the edge is narrow
-    var hidden = getComputedStyle(aside).display === 'none', room = stage.getBoundingClientRect().left - 14, on = crazy.classList.contains('red');
-    bar.style.display = hidden ? 'flex' : 'none'; if (!hidden) return;
-    function label(two) {
-      back.innerHTML = two ? '←<br>룰렛' : '← 룰렛으로';
-      go.innerHTML = sure ? (two ? '한 번<br>더!' : '다시 시작?<br>한 번 더 누르기') : two ? '추첨<br>시작' : '추첨 시작 ▶';
-      mode.innerHTML = two ? '디럭스<br>' + (on ? '켜짐' : '꺼짐') : '스페셜 디럭스<br>' + (on ? '✨ 켜짐' : '꺼짐');
-    }
-    go.className = sure ? 'sure' : ''; mode.className = on ? 'on' : ''; bar.style.width = 'auto';
-    bar.style.setProperty('font-size', '16px'); [back, go, mode].forEach(function (b) { b.style.fontSize = '16px'; b.style.padding = '8px 10px'; });
-    label(false); if (bar.offsetWidth > room) label(true);
-    if (bar.offsetWidth > room) [back, go, mode].forEach(function (b) { b.style.fontSize = '13px'; b.style.padding = '7px 5px'; });
+  function place() {
+    var on = crazy.classList.contains('red');
+    bar.style.display = getComputedStyle(aside).display === 'none' ? 'flex' : 'none';
+    go.innerHTML = sure ? '다시 시작?<br>한 번 더 누르기' : '추첨 시작 ▶'; go.className = sure ? 'sure' : '';
+    mode.innerHTML = '스페셜 디럭스<br>' + (on ? '✨ 켜짐' : '꺼짐'); mode.className = on ? 'on' : '';
   }
-  new ResizeObserver(place).observe(stage); new MutationObserver(place).observe(document.body, {attributes: true, attributeFilter: ['class']});
+  function hide() { off = 0; if (sure) return leave(500); clearTimeout(wake); wake = 0; bar.classList.remove('show', 'live'); }
+  function leave(ms) { if (!off) off = setTimeout(hide, ms); }
+  function show() { clearTimeout(off); off = 0; bar.classList.add('show'); }
+  function corner(e) {
+    var r = bar.getBoundingClientRect(), up = bar.classList.contains('show');
+    return e.clientX < Math.max(240, innerWidth * 0.16, up ? r.right + 40 : 0) && e.clientY < Math.max(240, innerHeight * 0.3, up ? r.bottom + 40 : 0);
+  }
+  addEventListener('pointermove', function (e) { if (e.pointerType === 'touch') return; if (corner(e)) { show(); bar.classList.add('live'); } else leave(700); }, true);
+  document.documentElement.addEventListener('mouseleave', function () { leave(700); });
+  addEventListener('pointerup', function (e) { // touch: the tap that brings the buttons up must not press one of them
+    if (e.pointerType !== 'touch') return;
+    if (corner(e)) { show(); leave(5000); if (!wake) wake = setTimeout(function () { bar.classList.add('live'); }, 400); } else { clearTimeout(off); off = 0; leave(300); }
+  }, true);
+  new MutationObserver(place).observe(document.body, {attributes: true, attributeFilter: ['class']});
   new MutationObserver(place).observe(crazy, {attributes: true, childList: true}); addEventListener('resize', place); place();
 })();

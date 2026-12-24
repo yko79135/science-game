@@ -68,6 +68,9 @@ const PINBALL = [
   ["    shots = []; fx = []; parts = [];\n  }\n  reset();", "    shots = []; fx = []; parts = []; if (siege && !siege.over && on) banner.textContent = '✨ SPECIAL DELUXE MODE · 방해꾼 출동! 🎄'; siege = null;\n  }\n  reset();"],
   ["m.position.y < FINISH - 150; });\n    if (!c.length) return null;", "m.position.y < FINISH - 150 && (!siege || (sieging() ? m.position.y > EXIT.y - 300 && m.position.y < EXIT.y + 60 : m.position.y < EXIT.y - 500)); });\n    if (!c.length) return null;"],
   ["{ m = pickTarget(e); if (!m) return; }", "{ m = pickTarget(e) || (e.sure && marbles[0]); if (!m) return; }\n    e.sure = false;"],
+  // the whirlwind turns just above the gap, where the balls gather, and rises more slowly there (user, 12/25: a little higher up)
+  ["      var q = lead(m, 40); shots", "      var q = lead(m, 40); if (sieging()) q = {x: EXIT.x + rnd(-40, 40), y: EXIT.y - rnd(85, 115)}; shots"],
+  ["        f.y -= 1.1;", "        f.y -= sieging() ? 0.6 : 1.1;"],
   ["function lead(m, T) { return", "function lead(m, T) { if (sieging()) return {x: EXIT.x + rnd(-70, 70), y: EXIT.y + rnd(-20, 50)}; return"],
   ["    marbles.forEach(function (m) {\n      if (busy(m)) return;\n      var dx = m.position.x - x,", "    if (sieging()) { up *= 0.8; lift = lift ? lift * 0.3 : 0; } // back up into the funnel, not out of sight\n    marbles.forEach(function (m) {\n      if (busy(m)) return;\n      var dx = m.position.x - x,"],
   ["    updraft();\n    // top limit", "    updraft(); guard(); var sg = sieging(), slow = sg && tick > siege.end - EASE;\n    // top limit"],
