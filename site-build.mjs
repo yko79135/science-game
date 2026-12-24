@@ -56,14 +56,18 @@ const PINBALL = [
   function sieging() { return !!siege && tick < siege.end && !winShown; }
   function guard() {
     if (!siege && started && !winShown && marbles.some(function (m) { return m.position.y > EXIT.y - 130; })) {
-      siege = {end: tick + FULL + EASE}; elves.forEach(function (e, i) { e.re = 0; e.cd = 20 + i * 14; });
+      siege = {end: tick + FULL + EASE, orbs: [tick + 6, tick + 230]}; elves.forEach(function (e, i) { e.re = 0; e.cd = 20 + i * 14; });
       banner.textContent = '🚨 방해꾼 총출동! 출구를 막아라! 🚨';
+    } else if (sieging() && siege.orbs.length && tick >= siege.orbs[0] && marbles.length) { // 회오리: always one at once, and one when the balls have gathered (user, 12/24)
+      var v = elves.filter(function (e) { return e.power === 'vortex'; })[0];
+      if (v && !v.wind) { siege.orbs.shift(); v.target = marbles[0]; v.sure = true; v.wind = 24; v.say = 95; v.cd = 200; }
     } else if (siege && !siege.over && !sieging()) { siege.over = true; if (on) banner.textContent = '✨ SPECIAL DELUXE MODE · 방해꾼 출동! 🎄'; }
   }
   window.crazyCam = function (y) { return on && sieging() ? EXIT.y - viewH * 0.72 : y; }; // the camera stays on the exit
   function live(m) { return marbles.indexOf(m) >= 0; }`],
   ["    shots = []; fx = []; parts = [];\n  }\n  reset();", "    shots = []; fx = []; parts = []; if (siege && !siege.over && on) banner.textContent = '✨ SPECIAL DELUXE MODE · 방해꾼 출동! 🎄'; siege = null;\n  }\n  reset();"],
   ["m.position.y < FINISH - 150; });\n    if (!c.length) return null;", "m.position.y < FINISH - 150 && (!siege || (sieging() ? m.position.y > EXIT.y - 300 && m.position.y < EXIT.y + 60 : m.position.y < EXIT.y - 500)); });\n    if (!c.length) return null;"],
+  ["{ m = pickTarget(e); if (!m) return; }", "{ m = pickTarget(e) || (e.sure && marbles[0]); if (!m) return; }\n    e.sure = false;"],
   ["function lead(m, T) { return", "function lead(m, T) { if (sieging()) return {x: EXIT.x + rnd(-70, 70), y: EXIT.y + rnd(-20, 50)}; return"],
   ["    marbles.forEach(function (m) {\n      if (busy(m)) return;\n      var dx = m.position.x - x,", "    if (sieging()) { up *= 0.8; lift = lift ? lift * 0.3 : 0; } // back up into the funnel, not out of sight\n    marbles.forEach(function (m) {\n      if (busy(m)) return;\n      var dx = m.position.x - x,"],
   ["    updraft();\n    // top limit", "    updraft(); guard(); var sg = sieging(), slow = sg && tick > siege.end - EASE;\n    // top limit"],
