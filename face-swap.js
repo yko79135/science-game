@@ -1,0 +1,45 @@
+/* Newer photos for single people, on top of the 26 locked faces (intro-faces.json, party.enc.json and the pinball page stay as they are).
+   face-swap.enc = 12-byte iv + AES-GCM of {faces: {name: square picture}, cut: {name: cut-out picture}}; face-swap-key.json = its key, locked with
+   the same password as the faces. xmasFaceSwap(password) gives the pictures; the pinball page is handled at the bottom of this file. */
+(function () {
+  if (window.xmasFaceSwap) return;
+  var b64 = function (s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); };
+  var str = function (u) { return btoa(String.fromCharCode.apply(null, new Uint8Array(u))); };
+  async function pwKey(p, salt, n) {
+    var base = await crypto.subtle.importKey('raw', new TextEncoder().encode(p.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({name: 'PBKDF2', salt: salt, iterations: n, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
+  }
+  async function get(u) { var r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status); return r; }
+  async function load(p) {
+    var got = await Promise.all([get('/face-swap-key.json').then(function (r) { return r.json(); }), get('/face-swap.enc').then(function (r) { return r.arrayBuffer(); })]), k = got[0];
+    var raw = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(k.i)}, await pwKey(p, b64(k.s), k.n), b64(k.c));
+    var key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: new Uint8Array(got[1], 0, 12)}, key, new Uint8Array(got[1], 12))));
+  }
+  var done = {};
+  window.xmasFaceSwap = function (p) { // never fails: without the new photos the old ones stay
+    if (!done[p]) done[p] = load(p).catch(function () { delete done[p]; return {faces: {}, cut: {}}; });
+    return done[p];
+  };
+  // to publish new photos: encrypt them with a new random key, then run this with the key (base64) in a browser where the faces are unlocked
+  window.xmasFaceLock = async function (k) {
+    var s = crypto.getRandomValues(new Uint8Array(16)), i = crypto.getRandomValues(new Uint8Array(12)), n = 250000;
+    return {s: str(s), n: n, i: str(i), c: str(await crypto.subtle.encrypt({name: 'AES-GCM', iv: i}, await pwKey(localStorage.getItem('xmasPw'), s, n), b64(k)))};
+  };
+
+  // pinball: its faces come from its own locked list or from a pack saved on the computer; both go through setFaces()
+  if (!/pinball/.test(location.pathname) || typeof window.setFaces !== 'function') return;
+  var set = window.setFaces, swap = null;
+  function merged(m) { var o = Object.assign({}, m); for (var n in swap) if (o[n]) o[n] = swap[n]; return o; }
+  async function fetchSwap() {
+    var p = null; try { p = localStorage.getItem('xmasPw'); } catch (e) {}
+    if (swap || !p) return;
+    var got = (await window.xmasFaceSwap(p)).faces; if (swap || !Object.keys(got).length) return;
+    swap = got; if (!Object.keys(faces).length) return;
+    var msg = document.getElementById('packMsg'), t = msg.textContent;
+    set(merged(faces)); msg.textContent = t;
+    document.getElementById('names').dispatchEvent(new Event('input')); // redraws the list of people
+  }
+  window.setFaces = function (m) { set(swap ? merged(m) : m); fetchSwap(); };
+  fetchSwap();
+})();

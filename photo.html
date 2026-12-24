@@ -40,6 +40,7 @@ h1{margin:0;font-family:"XiTitle",Georgia,serif;font-size:clamp(24px,4.6vh,64px)
   <div class="name" id="name"></div>
   <div class="btns"><button id="st" class="st">⏸ 스톱</button><button id="rv">정답 공개</button><button class="g" id="nx">다음 사진 ▶</button><a href="/" id="backLink">↩ 룰렛으로</a></div>
 </main>
+<script src="/face-swap.js"></script>
 <script>
 (function () {
 var $ = function (id) { return document.getElementById(id); }, cv = $('cv'), g = cv.getContext('2d'), DUR = 20;
@@ -56,7 +57,9 @@ async function unlock(p) {
   var base = await crypto.subtle.importKey('raw', new TextEncoder().encode(p.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
   var key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: b64(enc.s), iterations: enc.n, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
   var pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(enc.i)}, key, b64(enc.c));
-  return JSON.parse(new TextDecoder().decode(pt));
+  var d = JSON.parse(new TextDecoder().decode(pt)), sw = (await window.xmasFaceSwap(p)).cut; // newer photos (face-swap.js)
+  d.faces = d.faces.map(function (f, i) { return sw[d.names[i]] || f; });
+  return d;
 }
 function loadImg(src) { return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = src; }); }
 async function tryPw(p) {

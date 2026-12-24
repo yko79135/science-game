@@ -58,7 +58,7 @@
   }
   var ornaments = null;
   function spr(i) { i = ((i % N) + N) % N; if (sprites) return sprites[i]; if (!ornaments) { ornaments = []; for (var k = 0; k < N; k++) ornaments.push(ornSprite(k)); } return ornaments[i]; }
-  async function tryFaces(p) { var d = await unlock(p); prepVideo(d); var out = await Promise.all(d.faces.map(faceSprite)); sprites = out; names = d.names; return true; }
+  async function tryFaces(p) { var d = await unlock(p); prepVideo(d); var sw = window.xmasFaceSwap ? (await window.xmasFaceSwap(p)).cut : {}; /* newer photos; d itself must stay as it is, it is the video's key */ var out = await Promise.all(d.faces.map(function (f, i) { return faceSprite(sw[d.names[i]] || f); })); sprites = out; names = d.names; return true; }
 
   /* ---------- the video: 🎬 영상 in the menu (button in game.js), or right after the opening ----------
      It shows real people, so the site only holds an encrypted copy (video.enc = 12-byte iv + AES-GCM). Its key is in video-key.json,
