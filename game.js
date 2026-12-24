@@ -7,7 +7,7 @@
   var TABS = {pinball: '/pinball.html', vote: '/vote.html'};
   var css = document.createElement('style');
   css.textContent = '#xgOv{position:fixed;inset:0;z-index:99995;background:#102b25;animation:xgIn .45s ease-out}@keyframes xgIn{from{opacity:0;transform:scale(1.04)}}#xgOv iframe{width:100%;height:100%;border:0}.xgOpen{overflow:hidden}.xgOpen #snow{display:none}' +
-    '@media (min-width:900px) and (min-aspect-ratio:5/4){.legend{gap:.45vh!important}.legend div{font-size:2.6vh!important;line-height:1.15!important}}'; // seven rows must fit in the panel
+    '@media (min-width:900px) and (min-aspect-ratio:5/4){.legend{gap:.95vh!important}.legend div{font-size:2.6vh!important;line-height:1.15!important}}'; // seven rows must fit in the panel
   document.head.appendChild(css);
   function pw() { try { return localStorage.getItem('xmasPw'); } catch (e) { return null; } }
   var pw0 = null;
