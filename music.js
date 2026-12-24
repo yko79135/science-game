@@ -1,12 +1,12 @@
 /* Site-wide background music. Loops through SONGS on every host page and carries on where it was when the page changes.
    To add a song: put the mp3 in music/ and add a line here (and to the download list in intro.mjs).
    The opening plays SONGS[0] (intro.js fires xmasintrostart / xmasintroend). The roulette itself is silent (user, 12/24): on that page music plays only
-   during the opening and while a page is open on top of it (game.js: quiz, photo; not vote, typing and pinball, see SILENT). ROULETTE_MUSIC = true brings it back.
+   during the opening; the pages opened on top of it (game.js) are silent too, see SILENT. ROULETTE_MUSIC = true brings it back.
    It steps aside while another page or player has its own music: race.html sets __ownMusic, pinball plays its own song. */
 (function () {
   var SONGS = ['/music/opening.mp3', '/music/site-1.mp3', '/music/site-2.mp3', '/music/site-3.mp3'];
   var ROULETTE_MUSIC = false;
-  var SILENT = /^\/(vote|typing|pinball)(\.html)?$/; // no site songs here (user, 12/24), opened alone or on top of the roulette; pinball plays its own song during a draw
+  var SILENT = /^\/(vote|typing|pinball|quiz|photo)(\.html)?$/; // no site songs here (user, 12/24), opened alone or on top of the roulette; pinball plays its own song during a draw
   if (window.xmasMusic) return;
   // a page inside the overlay (game.js: quiz, photo) keeps the music of the page underneath
   var host = null; try { if (window.parent !== window && window.parent.document) host = window.parent; } catch (e) {}
