@@ -216,17 +216,40 @@
       }
       if (shape === 3 || shape === 1) { // a face pops out of the middle of some bursts
         cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = clamp(1.6 - tau, 0, 1);
-        drawSprite(Math.floor(hash(i, 8) * N), x, ty + 0.05 * H * tau * tau, S * 1.1, Math.sin(tau * 5) * 0.2, easeOutBack(clamp(tau / 0.35, 0, 1)));
+        drawBall(Math.floor(hash(i, 8) * N), x, ty + 0.05 * H * tau * tau, S * 1.45, Math.sin(tau * 5) * 0.2, easeOutBack(clamp(tau / 0.35, 0, 1)));
         cx.globalAlpha = 1; cx.globalCompositeOperation = 'lighter';
       }
     }
     cx.restore();
   }
-  function drawSprite(i, x, y, size, rot, sx, sy, dir) { // dir: 1 = the body faces right, -1 = left
+  function drawHead(i, x, y, size, rot, sx, sy, dir) { // chin at x, y. dir: 1 = the body faces right, -1 = left
     var s = spr(i); if (dir && window.xmasFaceSide) s = xmasFaceSide(s, dir);
-    cx.save(); cx.translate(x, y); if (rot) cx.rotate(rot); if (sx) cx.scale(sx, sy || sx);
-    cx.drawImage(s, -size / 2, -size / 2, size, size); cx.restore();
+    cx.save(); cx.translate(x, y); if (sx) cx.scale(sx, sy || sx); headOn(cx, s, 0, 0, size, rot); cx.restore();
   }
+  function chin(s) { // where the chin is in a face picture (0..1): the lowest solid row and its middle
+    if (s._chin) return s._chin; var r = [0.5, 0.95], n = 60, x = canvas(n).getContext('2d'); x.drawImage(s, 0, 0, n, n); var d = x.getImageData(0, 0, n, n).data;
+    for (var j = n - 1; j > n / 2; j--) { var a = n, b = -1; for (var i = 0; i < n; i++) if (d[(j * n + i) * 4 + 3] > 120) { a = Math.min(a, i); b = i; } if (b - a > n * 0.16) { r = [clamp((a + b + 1) / 2 / n, 0.36, 0.64), (j + 1) / n]; break; } }
+    return s._chin = r;
+  }
+  function headOn(g, s, x, y, size, rot) { // a head whose chin rests at x, y (in the collar) and that turns around the chin
+    var c = chin(s); g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.drawImage(s, -c[0] * size, -c[1] * size, size, size); g.restore();
+  }
+  // faces that fly or fall alone sit in a glass Christmas ball, in a winter coat: a bare floating head looked eerie (user, 12/24)
+  var balls = [], BALL = [['#ffd9dc', '#d7263d'], ['#dff5e3', '#1e8f4e'], ['#fff0c9', '#d99a1c'], ['#dcebff', '#2f6fd0'], ['#f0e0ff', '#8a4fc7']];
+  function ball(i) {
+    i = ((i % N) + N) % N; if (!sprites || !window.xmasBody || !xmasBody.ready()) return spr(i);
+    if (balls[i] && balls[i].of === sprites[i]) return balls[i];
+    var c = canvas(260), g = c.getContext('2d'), col = BALL[i % BALL.length], X = 130, Y = 142, R = 108; c.of = sprites[i];
+    g.fillStyle = '#d9b35a'; g.fillRect(X - 17, 18, 34, 24); g.strokeStyle = '#d9b35a'; g.lineWidth = 6; g.beginPath(); g.arc(X, 12, 8, 0, 7); g.stroke();
+    g.save(); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 8; g.shadowOffsetY = 4; g.fillStyle = col[1]; g.beginPath(); g.arc(X, Y, R, 0, 7); g.fill(); g.restore();
+    var r = g.createRadialGradient(X, Y - 10, 20, X, Y, R); r.addColorStop(0, '#fffdf6'); r.addColorStop(0.62, col[0]); r.addColorStop(1, col[1]);
+    g.fillStyle = r; g.beginPath(); g.arc(X, Y, R - 5, 0, 7); g.fill();
+    g.save(); g.beginPath(); g.arc(X, Y, R - 5, 0, 7); g.clip();
+    xmasBody.bust(g, xmasBody.colors[i % xmasBody.colors.length], X - 74, Y + 38, 148, 192); headOn(g, sprites[i], X, Y + 60, 168); g.restore();
+    g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.arc(X, Y, R - 15, 3.5, 4.3); g.stroke(); g.beginPath(); g.arc(X, Y, R - 15, 4.45, 4.52); g.stroke();
+    return balls[i] = c;
+  }
+  function drawBall(i, x, y, size, rot, sc) { cx.save(); cx.translate(x, y); cx.rotate(rot); cx.scale(sc || 1, sc || 1); cx.drawImage(ball(i), -size / 2, -size / 2, size, size); cx.restore(); }
   function drawIntroFaces(t) { // faces thrown out by the 3 intro bursts
     for (var b = 0; b < 3; b++) {
       var f = INTRO_FW[b], bt = (t - f.L - RISE) / 1000; if (bt < 0) continue;
@@ -236,7 +259,7 @@
         var sp = Math.min(W, H) * (0.75 + 0.45 * hash(i, 5)), g = H * 1.5;
         var x = bx + Math.cos(a) * sp * bt * (W > H ? 1.25 : 0.9), y = by + Math.sin(a) * sp * bt + 0.5 * g * bt * bt;
         if (y > H + S) continue;
-        drawSprite(i, x, y, S * 1.15, (hash(i, 6) - 0.5) * 8 * bt, easeOutBack(clamp(bt / 0.3, 0, 1)));
+        drawBall(i, x, y, S * 1.5, (hash(i, 6) - 0.5) * 1.6 * bt, easeOutBack(clamp(bt / 0.3, 0, 1)));
       }
     }
   }
@@ -250,7 +273,7 @@
       if (fr) x = W * (0.065 + 0.205 * ((s * 0.618 + c * 0.3) % 1)); // inside the round frame: from its edge to beside the title
       x = (c ? W - x : x) + Math.sin(u * 9 + j) * colW * 0.1;
       // each side has its own half of the people and takes them in turn, so nobody falls twice at once
-      drawSprite(half > per && half % 5 ? 2 * (s * 5 % half) + c : Math.floor(hash(j, c, n + 99) * N), x, -size + u * (H * 0.98 + size), size, Math.sin(u * 6 + j * 2) * 0.5);
+      size *= 1.3; drawBall(half > per && half % 5 ? 2 * (s * 5 % half) + c : Math.floor(hash(j, c, n + 99) * N), x, -size + u * (H * 0.98 + size), size, Math.sin(u * 6 + j * 2) * 0.22);
     }
   }
   function drawSnow(t, front) {
@@ -332,7 +355,7 @@
   function rrect(x, y, w, h, r) { cx.beginPath(); if (cx.roundRect) cx.roundRect(x, y, w, h, r); else cx.rect(x, y, w, h); cx.fill(); }
   /* a: {x, face, cost, dir, phase, walk, hop, armUp, armsFwd, headRot, carry, scaleX, squash}; feet on yg */
   function drawChar(a, yg) {
-    var u = U, c = COST[a.cost], ph = a.phase || 0, hop = a.hop || 0, headY;
+    var u = U, c = COST[a.cost], ph = a.phase || 0, hop = a.hop || 0, neck, HS = u * 1.06;
     if (c.snowman && a.walk) hop += Math.abs(Math.sin(ph)) * u * 0.15;
     var sw = a.walk ? Math.sin(ph) : 0;
     cx.save(); cx.translate(a.x, yg - hop); cx.scale((a.dir || 1) * (a.scaleX || 1), 1);
@@ -345,7 +368,7 @@
       var sh0 = -u * 0.95;
       [-1, 1].forEach(function (s) { cx.strokeStyle = '#6b4220'; cx.lineWidth = u * 0.05; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(s * u * 0.22, sh0); cx.lineTo(s * u * 0.6, sh0 - u * (a.armUp && s > 0 ? 0.45 : 0.12) + Math.sin(ph + s) * u * 0.05); cx.stroke(); });
       cx.fillStyle = '#c8102e'; cx.fillRect(-u * 0.28, -u * 1.14, u * 0.56, u * 0.1);
-      headY = -u * 1.14 - u * 0.46;
+      neck = -u * 1.02;
     } else if (window.xmasBody && xmasBody.ready()) { // painted body (body.js)
       var bu = u * 0.88, cw = a.walk ? Math.cos(ph) : 0;
       xmasBody.figure(cx, bu, {red: 'red', green: 'green', sheep: 'cream', sweater: 'blue', deer: 'brown', gold: 'gold'}[a.cost] || 'red', {
@@ -353,7 +376,7 @@
         back: a.armsFwd ? [0.3, -0.12] : [-0.24 - sw * 0.2, 0.13 - Math.abs(sw) * 0.03], hand: a.armUp ? [0.44 + Math.sin(ph * 2) * 0.03, -0.8] : a.armsFwd ? a.carry ? [0.5, -0.16] : [0.58, -0.5] : [0.26 + sw * 0.2, 0.13 - Math.abs(sw) * 0.03],
         held: a.carry === 'gift' ? function () { cx.fillStyle = '#8f1322'; cx.fillRect(bu * 0.26, -bu * 0.46, bu * 0.48, bu * 0.42); cx.fillStyle = '#d7263d'; cx.fillRect(bu * 0.28, -bu * 0.44, bu * 0.44, bu * 0.38); cx.fillStyle = '#f2c94c'; cx.fillRect(bu * 0.46, -bu * 0.44, bu * 0.08, bu * 0.38); cx.fillRect(bu * 0.28, -bu * 0.3, bu * 0.44, bu * 0.08); } : null
       });
-      headY = -bu * 1.225 - u * 0.44;
+      neck = -bu * (1.09 - Math.abs(sw) * 0.045);
     } else {
       var hip = -u * 0.4, L = u * 0.38, lw = u * 0.15, sh = hip - u * 0.6;
       var cs = a.walk ? Math.cos(ph) : 0;
@@ -369,15 +392,14 @@
       if (c.flakes) { cx.fillStyle = c.trim; cx.fillRect(-u * 0.32, sh + u * 0.2, u * 0.64, u * 0.05); cx.font = (u * 0.16) + 'px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('❄', -u * 0.15, sh + u * 0.36); cx.fillText('❄', u * 0.15, sh + u * 0.36); }
       limb(u * 0.27, sh + u * 0.12, a.armUp ? Math.PI - 0.25 + Math.sin(ph * 2) * 0.1 : a.armsFwd ? Math.PI / 2 - 0.1 : sw * 0.6, u * 0.36, u * 0.13, c.arm, '#f1c7a4', u * 0.075);
       if (a.carry === 'gift') { cx.fillStyle = '#d7263d'; cx.fillRect(u * 0.25, sh + u * 0.02, u * 0.44, u * 0.38); cx.fillStyle = '#f2c94c'; cx.fillRect(u * 0.43, sh + u * 0.02, u * 0.08, u * 0.38); cx.fillRect(u * 0.25, sh + u * 0.16, u * 0.44, u * 0.08); }
-      headY = sh - u * 0.46;
+      neck = sh + u * 0.06;
     }
     if (c.antlers) {
       cx.strokeStyle = '#7a4a1f'; cx.lineWidth = u * 0.06; cx.lineCap = 'round';
-      [-1, 1].forEach(function (s) { var bx0 = s * u * 0.25, by0 = headY - u * 0.35; cx.beginPath(); cx.moveTo(bx0, by0); cx.lineTo(bx0 + s * u * 0.18, by0 - u * 0.35); cx.moveTo(bx0 + s * u * 0.08, by0 - u * 0.15); cx.lineTo(bx0 + s * u * 0.3, by0 - u * 0.18); cx.moveTo(bx0 + s * u * 0.13, by0 - u * 0.26); cx.lineTo(bx0 + s * u * 0.02, by0 - u * 0.45); cx.stroke(); });
+      [-1, 1].forEach(function (s) { var bx0 = s * u * 0.25, by0 = neck - u * 0.62; cx.beginPath(); cx.moveTo(bx0, by0); cx.lineTo(bx0 + s * u * 0.18, by0 - u * 0.35); cx.moveTo(bx0 + s * u * 0.08, by0 - u * 0.15); cx.lineTo(bx0 + s * u * 0.3, by0 - u * 0.18); cx.moveTo(bx0 + s * u * 0.13, by0 - u * 0.26); cx.lineTo(bx0 + s * u * 0.02, by0 - u * 0.45); cx.stroke(); });
     }
     cx.restore();
-    var bob = a.walk ? -Math.abs(Math.sin(ph)) * u * 0.06 : 0;
-    drawSprite(a.face, a.x, yg - hop + headY + bob, u * 1.18, a.headRot || 0, a.squash ? 1 + a.squash : 0, a.squash ? 1 - a.squash : 0, (a.dir || 1) * (a.scaleX || 1));
+    drawHead(a.face, a.x, yg - hop + neck, HS, a.headRot || 0, a.squash ? 1 + a.squash : 0, a.squash ? 1 - a.squash : 0, (a.dir || 1) * (a.scaleX || 1));
   }
   function bubble(txt, x, y, p, col) { // "짝!" / "퍽!" pops
     if (p < 0 || p > 1) return;
@@ -395,12 +417,12 @@
     var u = U;
     cx.strokeStyle = '#6b4220'; cx.lineWidth = u * 0.04; cx.beginPath(); cx.moveTo(x + d * u * 0.5, yg - u * 0.35); cx.lineTo(deerX, yg - u * 0.75); cx.stroke();
     cx.save(); cx.translate(x, yg); cx.scale(d, 1);
-    if (PIC['sp-sled'].naturalWidth && window.xmasBody && xmasBody.ready()) { cx.save(); cx.translate(-u * 0.12, -u * 0.38); xmasBody.torso(cx, u * 0.88, 'red'); cx.restore(); pic('sp-sled', 0, u * 0.05, u * 0.72); cx.restore(); drawSprite(face, x - d * u * 0.12, yg - u * 1.36, u * 1.15, Math.sin(x / 40) * 0.08, 0, 0, d); return; }
+    if (PIC['sp-sled'].naturalWidth && window.xmasBody && xmasBody.ready()) { cx.save(); cx.translate(-u * 0.12, -u * 0.38); xmasBody.torso(cx, u * 0.88, 'red'); cx.restore(); pic('sp-sled', 0, u * 0.05, u * 0.72); cx.restore(); drawHead(face, x - d * u * 0.12, yg - u * 0.83, u * 1.06, Math.sin(x / 40) * 0.08, 0, 0, d); return; }
     cx.strokeStyle = '#c9a14a'; cx.lineWidth = u * 0.06; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(-u * 0.6, -u * 0.04); cx.lineTo(u * 0.5, -u * 0.04); cx.quadraticCurveTo(u * 0.78, -u * 0.04, u * 0.7, -u * 0.25); cx.stroke();
     cx.fillStyle = '#c8102e'; rrect(-u * 0.3, -u * 0.85, u * 0.5, u * 0.5, u * 0.14);
     cx.fillStyle = '#9e0f24'; rrect(-u * 0.6, -u * 0.42, u * 1.1, u * 0.3, u * 0.08);
     cx.restore();
-    drawSprite(face, x - d * u * 0.05, yg - u * 1.25, u * 1.15, Math.sin(x / 40) * 0.08, 0, 0, d);
+    drawHead(face, x - d * u * 0.05, yg - u * 0.79, u * 1.1, Math.sin(x / 40) * 0.08, 0, 0, d);
   }
 
   /* skits: each runs for SK ms, alternating direction; everything comes from tau = ms into the skit */
@@ -576,7 +598,7 @@
     if (op > 0) { // spring + face
       var ext = easeOutBack(clamp(op / 450, 0, 1)) * u * 1.3, wob = Math.sin(op / 70) * Math.exp(-op / 500) * 0.4;
       cx.strokeStyle = '#bbb'; cx.lineWidth = u * 0.05; cx.beginPath(); for (var z = 0; z <= 8; z++) cx.lineTo((z % 2 ? 1 : -1) * u * 0.14, -u * 0.8 - ext * z / 8); cx.stroke();
-      cx.restore(); cx.save(); cx.globalAlpha = al; drawSprite(face, x, yg - u * 0.8 - ext - u * 0.35, u * 1.2, wob); cx.restore(); cx.save(); cx.globalAlpha = al; cx.translate(x, yg);
+      cx.restore(); cx.save(); cx.globalAlpha = al; if (window.xmasBody && xmasBody.ready()) { cx.save(); cx.translate(x, yg - u * 0.8 - ext + u * 0.1); xmasBody.torso(cx, u * 0.88, 'green'); cx.restore(); } drawHead(face, x, yg - u * 0.75 - ext - u * 0.33, u * 1.06, wob); cx.restore(); cx.save(); cx.globalAlpha = al; cx.translate(x, yg);
       var lq = clamp(op / 700, 0, 1); cx.translate(u * 1.4 * lq, -u * 0.85 - u * 2.2 * lq + u * 2.6 * lq * lq); cx.rotate(lq * 5);
     } else cx.translate(0, -u * 0.85);
     cx.fillStyle = '#b81d33'; cx.fillRect(-u * 0.58, -u * 0.12, u * 1.16, u * 0.2); cx.fillStyle = '#f2c94c'; cx.fillRect(-u * 0.08, -u * 0.12, u * 0.16, u * 0.2);
