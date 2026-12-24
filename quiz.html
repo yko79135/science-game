@@ -22,13 +22,17 @@ h1{margin:0;font-family:"XiTitle",Georgia,serif;font-size:clamp(26px,5vh,70px);b
 .ch.rv div{opacity:.25;transform:scale(.96)}.ch.rv div.ok{opacity:1;transform:scale(1.05);border-color:#ffd166;background:#ffd16633;box-shadow:0 0 4vh #ffd16688}
 .bar{width:min(80vw,150vh);height:2vh;border-radius:999px;background:#ffffff1a;overflow:hidden}.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7ee8a5,#ffd166,#ff6b7a);transform-origin:left}
 .sec{font-size:clamp(18px,4vh,56px);font-weight:900;color:#ffd166;min-height:1.2em}
-.btns{display:flex;gap:2vw}
+.btns{display:flex;flex-wrap:wrap;justify-content:center;gap:1.4vh 2vw}
+/* back to the roulette: blue and set apart, so it is not taken for 다음 (user 12-24: at the top it was easy to miss) */
+.btns a{box-sizing:border-box;margin-left:3vw;font-size:clamp(16px,3.4vh,46px);font-weight:900;padding:1.2vh 2.4vw;border-radius:999px;border:3px solid #cfe6ff;color:#fff;background:linear-gradient(#2f6fc4,#1b3f7d);box-shadow:0 .6vh 0 #10264d;text-decoration:none;white-space:nowrap}
+#backTop{display:none}
+@media (max-width:760px){.btns a{margin-left:0}#backTop{display:block}} /* phones: the buttons can end up below the screen */
 .btns button{font-size:clamp(16px,3.4vh,46px);font-weight:900;padding:1.2vh 3vw;border-radius:999px;border:3px solid #ffe7a6;color:#fff;background:linear-gradient(#d62d45,#8d1426);box-shadow:0 .6vh 0 #5a0c18}
 .btns button.st{background:linear-gradient(#2f9e5a,#1a5e35);box-shadow:0 .6vh 0 #0f3d22}.btns button.st.on{background:linear-gradient(#e0a21c,#9c6a08);box-shadow:0 .6vh 0 #5e3f05}.btns button.g{background:#ffffff1c;border-color:#fff8;box-shadow:none}
 .ans{font-size:clamp(34px,10vh,150px);font-weight:900;color:#ffd166;text-shadow:0 0 4vh #ffd16688,0 5px 12px #000;animation:pop .5s cubic-bezier(.3,1.6,.5,1)}@keyframes pop{from{transform:scale(.3);opacity:0}}.exp{font-size:clamp(14px,2.6vh,36px);color:#e8dcc0;min-height:1.3em;text-align:center}
 </style>
 <body>
-<div class="top"><button id="sndBtn">🔊</button><a href="/" id="backLink">← 룰렛</a></div>
+<div class="top"><button id="sndBtn">🔊</button><a href="/" id="backTop">← 룰렛</a></div>
 <main>
   <h1>Christmas Quiz</h1>
   <div class="no" id="no"></div>
@@ -38,7 +42,7 @@ h1{margin:0;font-family:"XiTitle",Georgia,serif;font-size:clamp(26px,5vh,70px);b
   <div class="bar"><i id="bar"></i></div>
   <div class="sec" id="sec"></div>
   <div class="exp" id="exp"></div>
-  <div class="btns"><button id="st" class="st">⏸ 스톱</button><button id="rv">정답 공개</button><button class="g" id="nx">다음 문제 ▶</button></div>
+  <div class="btns"><button id="st" class="st">⏸ 스톱</button><button id="rv">정답 공개</button><button class="g" id="nx">다음 문제 ▶</button><a href="/" id="backLink">↩ 룰렛으로</a></div>
 </main>
 <script>
 (function () {
@@ -159,7 +163,7 @@ addEventListener('keydown', function (e) { if (e.key === ' ') { e.preventDefault
 next();
 window.__quiz = {count: QS.length, reveal: reveal, next: next, stop: setStop};
 })();
-(function () { if (window.parent === window) return; var bl = document.getElementById('backLink'); function bye(e) { if (e) e.preventDefault(); window.parent.postMessage('xmasRaceClose', '*'); } bl.onclick = bye; document.addEventListener('keydown', function (e) { if (e.key === 'Escape') bye(); }); })();
+(function () { if (window.parent === window) return; var bl = document.getElementById('backLink'); function bye(e) { if (e) e.preventDefault(); window.parent.postMessage('xmasRaceClose', '*'); } bl.onclick = document.getElementById('backTop').onclick = bye; document.addEventListener('keydown', function (e) { if (e.key === 'Escape') bye(); }); })();
 </script>
 </body>
 </html>

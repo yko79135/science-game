@@ -18,7 +18,11 @@ h1{margin:0;font-family:"XiTitle",Georgia,serif;font-size:clamp(24px,4.6vh,64px)
 .frame canvas{width:100%;height:100%;display:block}
 .name{font-size:clamp(30px,8vh,120px);font-weight:900;min-height:1.2em;font-family:"XiTitle","Malgun Gothic",serif;color:#fff;text-shadow:0 5px 12px #000}
 .bar{width:min(62vh,80vw);height:1.6vh;border-radius:999px;background:#ffffff1a;overflow:hidden}.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7ee8a5,#ffd166,#ff6b7a);transform-origin:left}
-.btns{display:flex;gap:2vw}
+.btns{display:flex;flex-wrap:wrap;justify-content:center;gap:1.4vh 2vw}
+/* back to the roulette: blue and set apart, so it is not taken for 다음 (user 12-24: at the top it was easy to miss) */
+.btns a{box-sizing:border-box;margin-left:3vw;font-size:clamp(16px,3.2vh,44px);font-weight:900;padding:1.1vh 2.4vw;border-radius:999px;border:3px solid #cfe6ff;color:#fff;background:linear-gradient(#2f6fc4,#1b3f7d);box-shadow:0 .6vh 0 #10264d;text-decoration:none;white-space:nowrap}
+#backTop{display:none}
+@media (max-width:760px){.btns a{margin-left:0}#backTop{display:block}} /* phones: the buttons can end up below the screen */
 .btns button{font-size:clamp(16px,3.2vh,44px);font-weight:900;padding:1.1vh 3vw;border-radius:999px;border:3px solid #ffe7a6;color:#fff;background:linear-gradient(#d62d45,#8d1426);box-shadow:0 .6vh 0 #5a0c18}
 .btns button.st{background:linear-gradient(#2f9e5a,#1a5e35);box-shadow:0 .6vh 0 #0f3d22}.btns button.st.on{background:linear-gradient(#e0a21c,#9c6a08);box-shadow:0 .6vh 0 #5e3f05}.btns button.g{background:#ffffff1c;border-color:#fff8;box-shadow:none}
 #lock{display:none;gap:.6vw;align-items:center;font-size:clamp(14px,2.4vh,30px)}
@@ -26,7 +30,7 @@ h1{margin:0;font-family:"XiTitle",Georgia,serif;font-size:clamp(24px,4.6vh,64px)
 #lock button{padding:.6vh 1vw;border-radius:1vh;border:1px solid #fff6;background:#fff2;color:#fff}
 </style>
 <body>
-<div class="top"><button id="sndBtn">🔊</button><a href="/" id="backLink">← 룰렛</a></div>
+<div class="top"><button id="sndBtn">🔊</button><a href="/" id="backTop">← 룰렛</a></div>
 <main>
   <h1>Who Is It?</h1>
   <div class="hint" id="hint">누구일까요? 점점 멀어져요!</div>
@@ -34,7 +38,7 @@ h1{margin:0;font-family:"XiTitle",Georgia,serif;font-size:clamp(24px,4.6vh,64px)
   <div class="frame"><canvas id="cv" width="800" height="800"></canvas></div>
   <div class="bar"><i id="bar"></i></div>
   <div class="name" id="name"></div>
-  <div class="btns"><button id="st" class="st">⏸ 스톱</button><button id="rv">정답 공개</button><button class="g" id="nx">다음 사진 ▶</button></div>
+  <div class="btns"><button id="st" class="st">⏸ 스톱</button><button id="rv">정답 공개</button><button class="g" id="nx">다음 사진 ▶</button><a href="/" id="backLink">↩ 룰렛으로</a></div>
 </main>
 <script>
 (function () {
@@ -114,7 +118,7 @@ addEventListener('keydown', function (e) { if (e.target.tagName === 'INPUT') ret
 window.__facesReload = async function (pw) { await tryPw(pw); $('lock').style.display = 'none'; if (cur < 0) next(); };
 window.__photo = {reveal: reveal, next: next, stop: setStop, seek: function (s) { t0 = performance.now() - s * 1000; cancelAnimationFrame(raf); draw(); }};
 })();
-(function () { if (window.parent === window) return; var bl = document.getElementById('backLink'); function bye(e) { if (e) e.preventDefault(); window.parent.postMessage('xmasRaceClose', '*'); } bl.onclick = bye; document.addEventListener('keydown', function (e) { if (e.key === 'Escape') bye(); }); })();
+(function () { if (window.parent === window) return; var bl = document.getElementById('backLink'); function bye(e) { if (e) e.preventDefault(); window.parent.postMessage('xmasRaceClose', '*'); } bl.onclick = document.getElementById('backTop').onclick = bye; document.addEventListener('keydown', function (e) { if (e.key === 'Escape') bye(); }); })();
 
 (function () { // reload faces when they get unlocked elsewhere (shift.js fires 'xmasfaces'; other documents get a storage event)
   var busy = false;
