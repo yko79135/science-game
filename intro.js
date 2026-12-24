@@ -58,7 +58,65 @@
   }
   var ornaments = null;
   function spr(i) { i = ((i % N) + N) % N; if (sprites) return sprites[i]; if (!ornaments) { ornaments = []; for (var k = 0; k < N; k++) ornaments.push(ornSprite(k)); } return ornaments[i]; }
-  async function tryFaces(p) { var d = await unlock(p); var out = await Promise.all(d.faces.map(faceSprite)); sprites = out; names = d.names; return true; }
+  async function tryFaces(p) { var d = await unlock(p); prepVideo(d); var out = await Promise.all(d.faces.map(faceSprite)); sprites = out; names = d.names; return true; }
+
+  /* ---------- the video right after the opening ----------
+     It shows real people, so the site only holds an encrypted copy (video.enc = 12-byte iv + AES-GCM). Its key is in video-key.json,
+     locked with a hash of the decrypted face list: only a browser where the faces are unlocked can play it, the others go straight to the roulette. */
+  var vidP = null, vidEl = null;
+  async function faceKey(d) {
+    var h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('xmas-video|' + JSON.stringify(d)));
+    return crypto.subtle.importKey('raw', h, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  }
+  async function getOk(u) { var r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status); return r; }
+  async function loadVideo(d) { // → blob: address of the mp4
+    var got = await Promise.all([getOk('/video-key.json').then(function (r) { return r.json(); }), getOk('/video.enc').then(function (r) { return r.arrayBuffer(); }), faceKey(d)]);
+    var raw = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(got[0].i)}, got[2], b64(got[0].c));
+    var key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    var mp4 = await crypto.subtle.decrypt({name: 'AES-GCM', iv: new Uint8Array(got[1], 0, 12)}, key, new Uint8Array(got[1], 12));
+    return URL.createObjectURL(new Blob([mp4], {type: 'video/mp4'}));
+  }
+  function prepVideo(d) { if (!vidP) vidP = loadVideo(d).catch(function () { vidP = null; return null; }); } // a failed download is tried again at the next opening
+  // Black screen under the opening first; .go() once the opening is gone. The site music waits (__ownMusic, see music.js) until done()
+  function videoScreen(done) {
+    var over = false, wrap = vidEl = el('div'), v = document.createElement('video'), msg = el('div', '', ''), skip = el('button', '', '건너뛰기 ✕'), snd = el('button', '', '🔊 소리 켜기'), wait = 0;
+    wrap.id = 'xmasVideo'; wrap.style.cssText = 'position:fixed;inset:0;z-index:99998;background:#000;transition:opacity .5s';
+    v.playsInline = true; v.preload = 'auto'; v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000';
+    msg.style.cssText = 'position:absolute;inset:0;display:grid;place-items:center;color:#fff9;font:600 24px system-ui';
+    var bt = 'position:absolute;width:auto;margin:0;border:1px solid #fff5;background:#0007;color:#fff;border-radius:999px;cursor:pointer;';
+    skip.style.cssText = bt + 'right:18px;top:16px;padding:8px 16px;font:600 15px system-ui;opacity:.7';
+    snd.style.cssText = bt + 'left:50%;bottom:7%;transform:translateX(-50%);padding:14px 30px;font:700 24px system-ui;display:none';
+    var vol = null; try { vol = localStorage.getItem('christmas-volume'); } catch (e) {}
+    v.volume = vol === null ? 0.7 : clamp(Number(vol) || 0, 0, 1);
+    function end() {
+      if (over) return; over = true; clearTimeout(wait);
+      document.removeEventListener('keydown', key, true); v.pause();
+      wrap.style.opacity = 0; setTimeout(function () { wrap.remove(); v.removeAttribute('src'); vidEl = null; }, 500);
+      window.__ownMusic = false; done();
+    }
+    function key(e) { // the page underneath must not get Space / Enter
+      e.stopPropagation(); if (e.key === 'Escape') end();
+      if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') e.preventDefault();
+    }
+    skip.onclick = end; v.onended = end; v.onerror = end;
+    v.onplaying = function () { msg.textContent = ''; clearTimeout(wait); };
+    snd.onclick = function () { v.muted = false; snd.style.display = 'none'; };
+    document.addEventListener('keydown', key, true);
+    wrap.append(msg, v, skip, snd); document.body.insertBefore(wrap, root);
+    window.__ownMusic = true;
+    return {go: async function () {
+      wait = setTimeout(end, 15000); // never leave the hall in front of a black screen
+      var t = setTimeout(function () { if (v.paused) msg.textContent = '영상 준비 중…'; }, 600), src = await vidP;
+      clearTimeout(t); if (over) return; if (!src) return end();
+      v.src = src;
+      try { await v.play(); } catch (e) {
+        if (over) return;
+        if (!e || e.name !== 'NotAllowedError') return end();
+        v.muted = true; snd.style.display = ''; // the browser refused sound without a click
+        try { await v.play(); } catch (e2) { end(); }
+      }
+    }};
+  }
 
   /* ---------- sound effects (synthesized) + BGM ---------- */
   var ac = null, master = null, noiseBuf = null;
@@ -732,20 +790,22 @@
   function tell(n) { try { window.dispatchEvent(new Event(n)); } catch (e) {} } // music.js changes the song on these
   function finish(quick) {
     if (!root || state === 'out') return;
-    state = 'out'; tell('xmasintroend');
+    state = 'out';
+    var film = vidP ? videoScreen(function () { tell('xmasintroend'); }) : null; // faces locked: no video, on to the roulette
+    if (!film) tell('xmasintroend');
     var r = root, dur = quick ? 350 : 900, T0 = performance.now(), big = Math.hypot(W, H) + 10;
     (function shrink(ts) {
       var p = clamp((ts - T0) / dur, 0, 1), e = p * p;
       r.style.clipPath = 'circle(' + (big * (1 - e)) + 'px at 50% 40%)';
       if (p < 1) requestAnimationFrame(shrink);
-      else { cancelAnimationFrame(raf); r.remove(); if (ac) { try { ac.close(); } catch (er) {} ac = null; } }
+      else { cancelAnimationFrame(raf); r.remove(); if (ac) { try { ac.close(); } catch (er) {} ac = null; } if (film) film.go(); }
     })(T0);
     document.removeEventListener('keydown', onKey);
     window.removeEventListener('resize', layout);
     root = null;
   }
   async function open(autoStart) {
-    if (root) return;
+    if (root || vidEl) return;
     var saved = null; try { saved = localStorage.getItem('xmasPw'); } catch (e) {}
     state = 'wait'; build(); tell('xmasintrostart');
     raf = requestAnimationFrame(loop);
@@ -759,7 +819,11 @@
   }
   window.addEventListener('xmasfaces', facesChanged);
   window.addEventListener('storage', function (e) { if (e.key === 'xmasPw') facesChanged(); });
-  window.__xmasIntro = {open: open, seek: function (t) { seekT = t; if (t >= 0 && state === 'wait') state = 'play'; render(t); }, finish: finish};
+  window.__xmasIntro = {open: open, seek: function (t) { seekT = t; if (t >= 0 && state === 'wait') state = 'play'; render(t); }, finish: finish,
+    wrapVideoKey: async function (k) { // for whoever replaces the video: locks a new video key (base64) for video-key.json, in a browser where the faces are unlocked
+      var d = await unlock(localStorage.getItem('xmasPw')), iv = crypto.getRandomValues(new Uint8Array(12)), s = function (u) { return btoa(String.fromCharCode.apply(null, new Uint8Array(u))); };
+      return {i: s(iv), c: s(await crypto.subtle.encrypt({name: 'AES-GCM', iv: iv}, await faceKey(d), b64(k)))};
+    }};
 
   function addButton() {
     var full = document.getElementById('full');

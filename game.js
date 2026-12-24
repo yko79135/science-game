@@ -1,9 +1,9 @@
 /* Full-screen pages on top of the roulette page (iframe overlay).
-   - The roulette landing on 랜덤게임 / 퀴즈 / 사진 맞추기 opens that game right away.
+   - The roulette landing on 랜덤게임 / 퀴즈 / 사진 맞추기 / 타자 배틀 opens that game right away.
    - The 핀볼 and 투표 tabs open here too instead of leaving the page, so the music never has to stop and start again. */
 (function () {
   if (window.__xmasGameHook) return; window.__xmasGameHook = 1;
-  var GAMES = [['랜덤게임', '/race.html'], ['퀴즈', '/quiz.html'], ['사진 맞추기', '/photo.html']];
+  var GAMES = [['랜덤게임', '/race.html'], ['퀴즈', '/quiz.html'], ['사진 맞추기', '/photo.html'], ['타자 배틀', '/typing.html']];
   var TABS = {pinball: '/pinball.html', vote: '/vote.html'};
   var css = document.createElement('style');
   css.textContent = '#xgOv{position:fixed;inset:0;z-index:99995;background:#102b25;animation:xgIn .45s ease-out}@keyframes xgIn{from{opacity:0;transform:scale(1.04)}}#xgOv iframe{width:100%;height:100%;border:0}.xgOpen{overflow:hidden}.xgOpen #snow{display:none}';
