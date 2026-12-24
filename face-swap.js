@@ -53,6 +53,7 @@
     set(merged(faces)); msg.textContent = t;
     document.getElementById('names').dispatchEvent(new Event('input')); // redraws the list of people
   }
-  window.setFaces = function (m) { set(swap ? merged(m) : m); fetchSwap(); };
+  window.xmasFacesBefore = faces; // the first photos, without the newer ones: they are the key of the elf pictures (ensureSprites in pinball.html)
+  window.setFaces = function (m) { window.xmasFacesBefore = m || {}; set(swap ? merged(m) : m); fetchSwap(); };
   fetchSwap();
 })();

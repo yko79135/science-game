@@ -1,13 +1,14 @@
 /* Site-wide background music. Loops through SONGS on every host page and carries on where it was when the page changes.
    To add a song: put the mp3 in music/ and add a line here (and to the download list in intro.mjs).
    The opening plays SONGS[0] (intro.js fires xmasintrostart / xmasintroend). The roulette itself is silent (user, 12/24): on that page music plays only
-   during the opening and while a page is open on top of it (game.js: quiz, photo, pinball, vote, typing). ROULETTE_MUSIC = true brings it back.
+   during the opening and while a page is open on top of it (game.js: quiz, photo; not vote, typing and pinball, see SILENT). ROULETTE_MUSIC = true brings it back.
    It steps aside while another page or player has its own music: race.html sets __ownMusic, pinball plays its own song. */
 (function () {
   var SONGS = ['/music/opening.mp3', '/music/site-1.mp3', '/music/site-2.mp3', '/music/site-3.mp3'];
   var ROULETTE_MUSIC = false;
+  var SILENT = /^\/(vote|typing|pinball)(\.html)?$/; // no site songs here (user, 12/24), opened alone or on top of the roulette; pinball plays its own song during a draw
   if (window.xmasMusic) return;
-  // a page inside the overlay (game.js: pinball, vote, quiz, photo) keeps the music of the page underneath
+  // a page inside the overlay (game.js: quiz, photo) keeps the music of the page underneath
   var host = null; try { if (window.parent !== window && window.parent.document) host = window.parent; } catch (e) {}
   var others = []; // pinball songs that have been started on this page
   var nat = HTMLMediaElement.prototype.play;
@@ -27,7 +28,6 @@
 
   if (host) {
     if (/pinball|vote/.test(location.pathname)) ready(function () {
-      if (host.xmasMusic) button(host.xmasMusic);
       // "← 룰렛으로" closes the overlay instead of loading the roulette in it
       document.querySelectorAll('button[onclick]').forEach(function (b) { if (/location\.href\s*=\s*'\/'/.test(b.getAttribute('onclick'))) b.onclick = function () { host.postMessage('xmasRaceClose', location.origin); }; });
     });
@@ -37,7 +37,8 @@
 
   var roulette = /^\/(index(\.html)?|admin(\.html)?)?$/.test(location.pathname), opening = false;
   function quiet() { return roulette && !ROULETTE_MUSIC && !opening && !document.getElementById('xgOv'); }
-  function busy() { if (quiet() || ownBusy(window)) return true; var f = document.querySelectorAll('iframe'); for (var i = 0; i < f.length; i++) if (ownBusy(f[i].contentWindow)) return true; return false; }
+  function silent(u) { try { return SILENT.test(new URL(u, location.href).pathname); } catch (e) { return false; } }
+  function busy() { if (quiet() || silent(location.href) || ownBusy(window)) return true; var f = document.querySelectorAll('iframe'); for (var i = 0; i < f.length; i++) if (silent(f[i].src) || ownBusy(f[i].contentWindow)) return true; return false; }
   function get(s, k) { try { return s.getItem(k); } catch (e) { return null; } }
   function set(s, k, v) { try { s.setItem(k, v); } catch (e) {} }
   var on = get(localStorage, 'xmasMusic') !== 'off', watchers = [], blocked = false, gain = 0;
@@ -99,5 +100,5 @@
     toggle: function () { on = !on; set(localStorage, 'xmasMusic', on ? 'on' : 'off'); blocked = false; watchers.forEach(function (f) { try { f(); } catch (e) {} }); },
     onchange: function (f) { watchers.push(f); }
   };
-  ready(function () { button(window.xmasMusic); });
+  if (!silent(location.href)) ready(function () { button(window.xmasMusic); });
 })();
