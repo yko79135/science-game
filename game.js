@@ -7,7 +7,7 @@
   var TABS = {pinball: '/pinball.html', vote: '/vote.html'};
   var css = document.createElement('style');
   css.textContent = '#xgOv{position:fixed;inset:0;z-index:99995;background:#102b25;animation:xgIn .45s ease-out}@keyframes xgIn{from{opacity:0;transform:scale(1.04)}}#xgOv iframe{width:100%;height:100%;border:0}.xgOpen{overflow:hidden}.xgOpen #snow{display:none}' +
-    '@media (min-width:900px) and (min-aspect-ratio:5/4){.legend{gap:.95vh!important}.legend div{font-size:2.6vh!important;line-height:1.15!important}}'; // seven rows must fit in the panel
+    '@media (min-width:900px) and (min-aspect-ratio:5/4){.legend:has(>:nth-child(7)){gap:.95vh!important}.legend:has(>:nth-child(7)) div{font-size:2.6vh!important;line-height:1.15!important}}'; // seven rows must fit in the panel
   document.head.appendChild(css);
   function pw() { try { return localStorage.getItem('xmasPw'); } catch (e) { return null; } }
   var pw0 = null;
@@ -45,6 +45,12 @@
     var h = document.getElementById('history');
     if (!h) { setTimeout(boot, 500); return; }
     Object.keys(TABS).forEach(function (id) { var b = document.getElementById(id); if (b) b.onclick = function () { clearTimeout(timer); open(TABS[id]); }; });
+    // 🎬 영상 and ⌨️ 타자 배틀 next to the other tabs (not on admin.html)
+    var last = document.getElementById('vote') || document.getElementById('pinball');
+    if (last && !window.__xmasTest) [['typing', '⌨️ 타자 배틀', function () { open('/typing.html'); }], ['film', '🎬 영상', function () { if (window.xmasPlayVideo) window.xmasPlayVideo(); }]].forEach(function (t) {
+      var b = document.createElement('button'); b.id = t[0]; b.type = 'button'; b.className = last.className; b.textContent = t[1];
+      b.onclick = function () { clearTimeout(timer); b.blur(); t[2](); }; last.insertAdjacentElement('afterend', b);
+    });
     seen = counts();
     new MutationObserver(check).observe(h, {childList: true, subtree: true, characterData: true});
   }

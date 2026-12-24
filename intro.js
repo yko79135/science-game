@@ -60,9 +60,10 @@
   function spr(i) { i = ((i % N) + N) % N; if (sprites) return sprites[i]; if (!ornaments) { ornaments = []; for (var k = 0; k < N; k++) ornaments.push(ornSprite(k)); } return ornaments[i]; }
   async function tryFaces(p) { var d = await unlock(p); prepVideo(d); var out = await Promise.all(d.faces.map(faceSprite)); sprites = out; names = d.names; return true; }
 
-  /* ---------- the video right after the opening ----------
+  /* ---------- the video: 🎬 영상 in the menu (button in game.js), or right after the opening ----------
      It shows real people, so the site only holds an encrypted copy (video.enc = 12-byte iv + AES-GCM). Its key is in video-key.json,
-     locked with a hash of the decrypted face list: only a browser where the faces are unlocked can play it, the others go straight to the roulette. */
+     locked with a hash of the decrypted face list: only a browser where the faces are unlocked can play it. The menu button asks for the password; the opening just skips the video. */
+  var VIDEO_AFTER_OPENING = false; // true = it plays by itself when the opening ends (user 12-24: only from the menu button for now)
   var vidP = null, vidEl = null;
   async function faceKey(d) {
     var h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('xmas-video|' + JSON.stringify(d)));
@@ -77,9 +78,9 @@
     return URL.createObjectURL(new Blob([mp4], {type: 'video/mp4'}));
   }
   function prepVideo(d) { if (!vidP) vidP = loadVideo(d).catch(function () { vidP = null; return null; }); } // a failed download is tried again at the next opening
-  // Black screen under the opening first; .go() once the opening is gone. The site music waits (__ownMusic, see music.js) until done()
+  // Black screen first (under the opening); .go() plays, .ask() asks for the password and then plays. The site music waits (__ownMusic, see music.js) until done()
   function videoScreen(done) {
-    var over = false, wrap = vidEl = el('div'), v = document.createElement('video'), msg = el('div', '', ''), skip = el('button', '', '건너뛰기 ✕'), snd = el('button', '', '🔊 소리 켜기'), wait = 0;
+    var over = false, wrap = vidEl = el('div'), v = document.createElement('video'), msg = el('div', '', ''), skip = el('button', '', '닫기 ✕'), form = null, snd = el('button', '', '🔊 소리 켜기'), wait = 0, unlocked = false;
     wrap.id = 'xmasVideo'; wrap.style.cssText = 'position:fixed;inset:0;z-index:99998;background:#000;transition:opacity .5s';
     v.playsInline = true; v.preload = 'auto'; v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000';
     msg.style.cssText = 'position:absolute;inset:0;display:grid;place-items:center;color:#fff9;font:600 24px system-ui';
@@ -95,16 +96,30 @@
       window.__ownMusic = false; done();
     }
     function key(e) { // the page underneath must not get Space / Enter
-      e.stopPropagation(); if (e.key === 'Escape') end();
-      if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') e.preventDefault();
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return end(); }
+      e.stopPropagation(); if (form) { if (e.key === 'Enter') { e.preventDefault(); form.send(); } return; }
+      if (e.key === ' ' || e.key === 'Enter') e.preventDefault();
     }
     skip.onclick = end; v.onended = end; v.onerror = end;
     v.onplaying = function () { msg.textContent = ''; clearTimeout(wait); };
     snd.onclick = function () { v.muted = false; snd.style.display = 'none'; };
     document.addEventListener('keydown', key, true);
-    wrap.append(msg, v, skip, snd); document.body.insertBefore(wrap, root);
+    wrap.append(msg, v, skip, snd); document.body.insertBefore(wrap, root); // root = null: at the end
     window.__ownMusic = true;
-    return {go: async function () {
+    var me = {unlocked: function () { return unlocked; }, ask: function () {
+      var box = el('div'), inp = el('input'), ok = el('button', '', '확인');
+      box.style.cssText = 'position:absolute;inset:0;display:flex;flex-wrap:wrap;gap:12px;align-content:center;justify-content:center;color:#fff;font:600 22px system-ui';
+      var h = el('div', '', '🔒 얼굴 비밀번호를 입력하면 영상이 나와요'); h.style.cssText = 'flex-basis:100%;text-align:center';
+      inp.type = 'password'; inp.placeholder = '비밀번호'; inp.style.cssText = 'width:240px;padding:10px 14px;font:600 20px system-ui;border-radius:10px;border:0;color:#222;background:#fff';
+      ok.style.cssText = 'width:auto;margin:0;padding:10px 22px;font:700 20px system-ui;border-radius:10px;border:0;background:#e8c47c;color:#222;cursor:pointer';
+      form = {send: async function () {
+        if (!inp.value || ok.disabled) return; ok.disabled = true; ok.textContent = '…';
+        try { await tryFaces(inp.value); } catch (e) { ok.disabled = false; ok.textContent = '확인'; inp.value = ''; inp.placeholder = '비밀번호가 달라요'; inp.focus(); return; }
+        try { localStorage.setItem('xmasPw', inp.value); } catch (e) {}
+        unlocked = true; form = null; box.remove(); if (!over) me.go();
+      }};
+      ok.onclick = form.send; box.append(h, inp, ok); wrap.insertBefore(box, skip); inp.focus();
+    }, go: async function () {
       wait = setTimeout(end, 15000); // never leave the hall in front of a black screen
       var t = setTimeout(function () { if (v.paused) msg.textContent = '영상 준비 중…'; }, 600), src = await vidP;
       clearTimeout(t); if (over) return; if (!src) return end();
@@ -116,7 +131,15 @@
         try { await v.play(); } catch (e2) { end(); }
       }
     }};
+    return me;
   }
+  window.xmasPlayVideo = async function () { // the menu button
+    if (root || vidEl) return;
+    var pw = null; try { pw = localStorage.getItem('xmasPw'); } catch (e) {}
+    var scr = videoScreen(function () { if (scr.unlocked()) location.reload(); }); // the rest of the page reads the password when it loads
+    if (!sprites && pw) try { await tryFaces(pw); } catch (e) { pw = null; }
+    if (sprites) { if (!vidP) prepVideo(await unlock(pw)); scr.go(); } else scr.ask();
+  };
 
   /* ---------- sound effects (synthesized) + BGM ---------- */
   var ac = null, master = null, noiseBuf = null;
@@ -791,7 +814,7 @@
   function finish(quick) {
     if (!root || state === 'out') return;
     state = 'out';
-    var film = vidP ? videoScreen(function () { tell('xmasintroend'); }) : null; // faces locked: no video, on to the roulette
+    var film = VIDEO_AFTER_OPENING && vidP ? videoScreen(function () { tell('xmasintroend'); }) : null; // faces locked: no video, on to the roulette
     if (!film) tell('xmasintroend');
     var r = root, dur = quick ? 350 : 900, T0 = performance.now(), big = Math.hypot(W, H) + 10;
     (function shrink(ts) {
