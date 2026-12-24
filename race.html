@@ -381,8 +381,9 @@ function puppet(x, y, u, k, p, t) {
     hd = [na[0] - S[0] + n1[0], na[1] - S[1] + n1[1]]; bh = [f1[0] - 0.19 * Math.cos(S[2]) - Math.sin(S[2]) * 0.11, f1[1] + 0.12 - Math.sin(S[2]) * 0.19]; }
   scarf(); backArm();
   var foot = function (f) { // boots, skates or skis
-    var q = limb(u, hip[0] + (f === ft[0] ? -0.07 : 0.07), hip[1], f[0], f[1] - 0.06, 0.32, 0.32, -1, 0.17, pants, v, ['thigh', 'shin']);
-    g.save(); g.translate(q[2] * u, (q[3] + 0.06) * u); g.rotate(f[2] || 0); if (xb) XB.boot(g, u, p.skate ? 'fence' : v); else { g.fillStyle = '#16203a'; rr(-0.13 * u, -0.15 * u, 0.34 * u, 0.17 * u, 0.06 * u); g.fill(); g.fillStyle = p.boot || '#5a3a24'; rr(-0.105 * u, -0.125 * u, 0.29 * u, 0.12 * u, 0.05 * u); g.fill(); }
+    var hx = hip[0] + (f === ft[0] ? -0.07 : 0.07), o;
+    if (xb) o = XB.leg(g, u, v, p.skate ? 'fence' : v, hx, hip[1], f, 0.31, 0.25); else { var q = limb(u, hx, hip[1], f[0], f[1] - 0.06, 0.32, 0.32, -1, 0.17, pants); o = [q[2], q[3] + 0.06, f[2] || 0]; }
+    g.save(); g.translate(o[0] * u, o[1] * u); g.rotate(o[2]); if (!xb) { g.fillStyle = '#16203a'; rr(-0.13 * u, -0.15 * u, 0.34 * u, 0.17 * u, 0.06 * u); g.fill(); g.fillStyle = p.boot || '#5a3a24'; rr(-0.105 * u, -0.125 * u, 0.29 * u, 0.12 * u, 0.05 * u); g.fill(); }
     if (p.skate) { g.strokeStyle = '#dfe9f7'; g.lineWidth = 0.045 * u; g.beginPath(); g.moveTo(-0.16 * u, 0.055 * u); g.lineTo(0.27 * u, 0.055 * u); g.stroke(); }
     g.restore(); };
   foot(ft[0]); foot(ft[1]);
@@ -483,7 +484,7 @@ function drawSledRider(x, y, u, k, o, t) {
   var s = suit(k), tilt = o.tilt || 0;
   g.save(); g.translate(x, y); g.rotate(tilt); if (o.rot) { g.translate(0, -u * 0.8); g.rotate(o.rot); g.translate(0, u * 0.8); } if (o.flat) g.scale(o.flat, 1);
   if (ART['sp-sled']) sp('sp-sled', 0.12 * u, 0.06 * u, u * 0.82); else drawSled(g, 0, 0, u, s, 0);
-  puppet(-0.12 * u, -0.5 * u + (o.bob || 0) * u, u * 0.92, k, {hip: 0.16, lean: o.lean || 0.15, feet: [[0.52, -0.08], [0.62, -0.04]], hand: o.up ? [0.4, -0.42] : [0.5, 0.22], back: o.up ? [-0.42, -0.4] : [0.45, 0.26], head: o.wob || 0, squash: o.sq || 0, wind: 0.75}, t);
+  puppet(-0.12 * u, -0.5 * u + (o.bob || 0) * u, u * 0.92, k, {hip: 0.16, lean: o.lean || 0.15, feet: [[0.68, -0.09, -0.6], [0.74, -0.03, -0.6]], hand: o.up ? [0.4, -0.42] : [0.5, 0.22], back: o.up ? [-0.42, -0.4] : [0.45, 0.26], head: o.wob || 0, squash: o.sq || 0, wind: 0.75}, t);
   g.restore();
 }
 function sledDraw(t) {
