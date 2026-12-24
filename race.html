@@ -365,8 +365,15 @@ function puppet(x, y, u, k, p, t) {
   var pants = p.pants || '#2b3a55', coat = p.coat || s.coat;
   var v = p.coat ? 'fence' : {red: 'red', blue: 'blue', gold: 'gold', green: 'green'}[s.id], xb = XB.ready();
   g.save(); g.translate(x, y); if (p.alpha != null) g.globalAlpha = p.alpha; g.scale(d * (p.flat || 1), 1); g.translate(0, -0.95 * u); g.rotate(p.rot || 0); g.translate(0, 0.95 * u);
-  var scarf = function () { var wv = Math.sin(t * 11) * 0.07, sf = p.wind == null ? 0.35 : p.wind; g.strokeStyle = s.body; g.lineCap = 'round'; [['#16203a', 0.17], [s.body, 0.12]].forEach(function (q) { g.strokeStyle = q[0]; g.lineWidth = q[1] * u; g.beginPath(); g.moveTo((S[0] - 0.1) * u, (S[1] - 0.03) * u); g.quadraticCurveTo((S[0] - 0.25 - sf * 0.5) * u, (S[1] + 0.02 + wv) * u, (S[0] - 0.3 - sf) * u, (S[1] + 0.3 - sf * 0.35 - wv) * u); g.stroke(); }); };
-  var backArm = function () { limb(u, S[0] - 0.17 * Math.cos(S[2]) - Math.sin(S[2]) * 0.11, S[1] + 0.12 - Math.sin(S[2]) * 0.17, S[0] + bh[0], S[1] + bh[1], 0.27, 0.27, 1, 0.15, coat, v, ['arm', 'fore']); };
+  var scarf = function () { // two narrow striped tails with a fringe, so they never read as a sleeve
+    var sf = p.wind == null ? 0.35 : p.wind; g.lineJoin = 'round';
+    [[0.1, 1.1], [0, 0]].forEach(function (o) {
+      var wv = Math.sin(t * 11 + o[1]) * 0.06, x0 = S[0] - 0.12, y0 = S[1] - 0.02, x1 = S[0] - 0.27 - sf * 0.45, y1 = S[1] - 0.04 + o[0] * 0.6 + wv, x2 = S[0] - 0.36 - sf * 0.85 + o[0], y2 = S[1] + 0.16 - sf * 0.3 + o[0] * 1.5 - wv, an = Math.atan2(y2 - y1, x2 - x1);
+      var line = function (c, w) { g.strokeStyle = c; g.lineWidth = w * u; g.beginPath(); g.moveTo(x0 * u, y0 * u); g.quadraticCurveTo(x1 * u, y1 * u, x2 * u, y2 * u); g.stroke(); };
+      g.lineCap = 'round'; [['#16203a', 0.045], [s.body, 0.022]].forEach(function (q) { [-0.035, 0, 0.035].forEach(function (k) { g.strokeStyle = q[0]; g.lineWidth = q[1] * u; g.beginPath(); g.moveTo((x2 - Math.sin(an) * k) * u, (y2 + Math.cos(an) * k) * u); g.lineTo((x2 - Math.sin(an) * k * 1.4 + Math.cos(an) * 0.075) * u, (y2 + Math.cos(an) * k * 1.4 + Math.sin(an) * 0.075) * u); g.stroke(); }); });
+      g.lineCap = 'butt'; line('#16203a', 0.135); line(s.body, 0.095); g.setLineDash([0.035 * u, 0.075 * u]); line('rgba(255,255,255,.75)', 0.095); g.setLineDash([]);
+    }); g.lineCap = 'round'; };
+  var backArm = function () { limb(u, S[0] - 0.17 * Math.cos(S[2]) - Math.sin(S[2]) * 0.11, S[1] + 0.12 - Math.sin(S[2]) * 0.17, S[0] + bh[0], S[1] + bh[1], 0.27, 0.27, p.backUp ? -1 : 1, 0.15, coat, v, ['arm', 'fore']); };
   scarf(); if (!xb) backArm();
   var foot = function (f) { // boots, skates or skis
     var q = limb(u, hip[0] + (f === ft[0] ? -0.07 : 0.07), hip[1], f[0], f[1] - 0.06, 0.32, 0.32, -1, 0.17, pants, v, ['thigh', 'shin']);
@@ -626,7 +633,7 @@ function fenceState(ex, k, c) { // everything is worked out with the scorer A on
   else if (post > 0) { var away = ex.mv === 'flip' ? -1 : ex.mv === 'dash' ? 0 : ex.mv === 'air' ? (s.dir < 0 ? 1 : -1) : 1, gag = canGag(k); s.x += away * eo(kn) * (gag ? 2.1 : 1.2); s.h = Math.sin(kn * Math.PI) * (gag ? 1.1 : 0.25); s.rot = gag ? -6.283 * sm(kn) : -0.22 * Math.sin(kn * Math.PI); s.star = post < 1.1; s.head = Math.sin(post * 26) * 0.25 * Math.max(0, 1 - post); s.sw = 0.7; s.lean = -0.15; s.aura = 0; }
   if (ex.A === 1) { s.x = -s.x; s.dir = -s.dir; } return s;
 }
-function fencePose(s, c) { var L = s.lg, lg2 = s.lgS || 0, f = s.run ? runFeet(c * 13, 0.26) : [[-0.24 - L * 0.5 - lg2 * 0.4, 0], [0.24 + L * 0.42 + lg2 * 0.2, 0]]; if (s.air || Math.abs(s.rot) > 0.3) f = [[-0.25, -0.22, 0.4], [0.22, -0.3, 0.2]]; return {dir: s.dir, rot: s.rot, lean: s.lean + L * 0.32, hip: s.hip - L * 0.12, feet: f, hand: [0.36 + L * 0.2, s.hy + 0.06 - L * 0.02], back: [-0.34 - L * 0.12, -0.12 - L * 0.1], sw: s.sw - (s.lean + 0) * 0, sword: s.len, glow: s.glow ? '#ffd23a' : null, coat: '#f3f6fb', pants: '#dfe6f2', head: s.head || 0, star: s.star, wind: 0.35 + L * 0.4}; }
+function fencePose(s, c) { var L = s.lg, lg2 = s.lgS || 0, f = s.run ? runFeet(c * 13, 0.26) : [[-0.24 - L * 0.5 - lg2 * 0.4, 0], [0.24 + L * 0.42 + lg2 * 0.2, 0]]; if (s.air || Math.abs(s.rot) > 0.3) f = [[-0.25, -0.22, 0.4], [0.22, -0.3, 0.2]]; return {dir: s.dir, rot: s.rot, lean: s.lean + L * 0.32, hip: s.hip - L * 0.12, feet: f, hand: [0.36 + L * 0.2, s.hy + 0.06 - L * 0.02], backUp: 1, back: [-0.53 - L * 0.06, -0.06 + L * 0.02], sw: s.sw - (s.lean + 0) * 0, sword: s.len, glow: s.glow ? '#ffd23a' : null, coat: '#f3f6fb', pants: '#dfe6f2', head: s.head || 0, star: s.star, wind: 0.35 + L * 0.4}; }
 function fenceDraw(t) {
   var pl = race.pl, ex = null, sc = [0, 0], c = 0, u = U * 1.62, gy = H * 0.86;
   if (t > 0) t *= pl.sp;
