@@ -94,7 +94,6 @@ var QS = [
   ["빈센트 반 고흐와 파블로 피카소가 둘 다 살아 있던 시기가 있었을까?", ["있었다", "없었다"], 0, "피카소 1881년생, 고흐 1890년 사망"],
   ["양궁에서 화살이 두 점수 구역의 경계선에 걸치면 몇 점을 줄까?", ["낮은 쪽 점수", "높은 쪽 점수"], 1, "선에 닿으면 높은 점수"],
   ["옥스퍼드 대학교와 아즈텍 제국(테노치티틀란) 중 먼저 생긴 것은?", ["옥스퍼드 대학교", "아즈텍 제국"], 0, "옥스퍼드 1096년 무렵, 테노치티틀란 1325년"],
-  ["지구에 먼저 나타난 것은?", ["상어", "나무"], 0, "상어 약 4억 5천만 년 전, 나무 약 3억 8천만 년 전"],
   ["문어의 심장은 몇 개일까?", ["1개", "3개"], 1, "심장이 3개!"],
   ["금성에서 더 긴 것은?", ["금성의 하루(자전)", "금성의 1년(공전)"], 0, "하루 약 243일, 1년 약 225일"],
   ["바나나 \"나무\"는 식물학적으로 무엇일까?", ["나무", "풀"], 1, "세계에서 가장 큰 풀 중 하나"],
@@ -106,11 +105,14 @@ var QS = [
   ["번개는 같은 곳에 두 번 칠 수 있을까?", ["있다", "없다"], 0, "높은 건물은 1년에 수십 번도 맞아요"],
   ["바닥(해저)부터 잰 높이가 더 높은 산은?", ["에베레스트산", "마우나케아산"], 1, "마우나케아는 해저부터 약 1만 m"],
   ["펭귄에게 무릎이 있을까?", ["있다", "없다"], 0, "몸 안에 숨어 있어요"],
+  ["북극곰의 피부는 무슨 색일까?", ["흰색", "검은색"], 1, "흰 털 아래 피부는 까매요"],
+  ["에펠탑의 키가 더 커지는 계절은?", ["여름", "겨울"], 0, "철이 열에 늘어나 몇 cm 더 커져요"],
 ];
 var $ = function (id) { return document.getElementById(id); }, LIM = 15;
-var UKEY = 'xmasQuizUsed6', qn = 0; function kind(q) { return !q[1] ? 1 : q[1].length === 2 ? 2 : 0; }
-var used = []; try { // the older list counted one more question (number 54, since removed)
-  var sv = localStorage.getItem(UKEY); used = sv ? JSON.parse(sv) : JSON.parse(localStorage.getItem('xmasQuizUsed5') || '[]').filter(function (i) { return i !== 54; }).map(function (i) { return i > 54 ? i - 1 : i; });
+var UKEY = 'xmasQuizUsed7', qn = 0; function kind(q) { return !q[1] ? 1 : q[1].length === 2 ? 2 : 0; }
+var used = []; try { // saved by list position: older saves are renumbered for the questions removed since (54 after key 5, 47 after key 6)
+  var get = function (k) { return JSON.parse(localStorage.getItem(k) || 'null'); }, cut = function (a, n) { return a.filter(function (i) { return i !== n; }).map(function (i) { return i > n ? i - 1 : i; }); };
+  used = get(UKEY) || cut(get('xmasQuizUsed6') || cut(get('xmasQuizUsed5') || [], 54), 47);
 } catch (e) {}
 var cur = -1, t0 = 0, raf = 0, revealed = false, paused = 0, lastSec = -1;
 var soundOn = true; try { soundOn = localStorage.getItem('xmasRaceSnd') !== 'off'; } catch (e) {}
