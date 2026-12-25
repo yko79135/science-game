@@ -19,7 +19,7 @@
   function button(m) {
     if (document.getElementById('musicToggle')) return;
     var b = document.createElement('button'), st = document.getElementById('soundToggle'); b.id = 'musicToggle'; b.type = 'button';
-    function lab() { b.textContent = m.isOn() ? '🎵 음악' : '🔇 음악'; b.style.opacity = m.isOn() ? 1 : 0.6; }
+    function lab() { b.textContent = m.isOn() ? '🎵 게임 음악' : '🔇 게임 음악'; b.style.opacity = m.isOn() ? 1 : 0.6; }
     b.onclick = function () { m.toggle(); }; m.onchange(lab); lab();
     if (st) { b.className = 'ghost'; st.parentNode.insertBefore(b, st); st.parentNode.insertBefore(document.createTextNode(' '), st); }
     else { b.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:50;width:auto;border:1px solid #fff6;background:#0008;color:#fff;border-radius:999px;padding:7px 13px;font:700 14px system-ui;cursor:pointer'; document.body.appendChild(b); }
