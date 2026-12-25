@@ -6,7 +6,7 @@
 (function () {
   var SONGS = ['/music/opening.mp3', '/music/site-1.mp3', '/music/site-2.mp3', '/music/site-3.mp3'];
   var ROULETTE_MUSIC = false;
-  var SILENT = /^\/(vote|typing|pinball|quiz|photo)(\.html)?$/; // no site songs here (user, 12/24), opened alone or on top of the roulette; pinball plays its own song during a draw
+  var SILENT = /^\/(vote|typing|stack|pinball|quiz|photo)(\.html)?$/; // no site songs here (user, 12/24), opened alone or on top of the roulette; pinball plays its own song during a draw
   if (window.xmasMusic) return;
   // a page inside the overlay (game.js: quiz, photo) keeps the music of the page underneath
   var host = null; try { if (window.parent !== window && window.parent.document) host = window.parent; } catch (e) {}

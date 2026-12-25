@@ -51,9 +51,9 @@
     var h = document.getElementById('history');
     if (!h) { setTimeout(boot, 500); return; }
     Object.keys(TABS).forEach(function (id) { var b = document.getElementById(id); if (b) b.onclick = function () { clearTimeout(timer); open(TABS[id]); }; });
-    // 🎬 영상 and ⌨️ 타자 배틀 next to the other tabs (not on admin.html)
+    // 🎁 게임 설명 (slides), 🎬 영상 and ⌨️ 타자 배틀 next to the other tabs (not on admin.html)
     var last = document.getElementById('vote') || document.getElementById('pinball');
-    if (last && !window.__xmasTest) [['typing', '⌨️ 타자 배틀', function () { open('/typing.html'); }], ['film', '🎬 영상', function () { if (window.xmasPlayVideo) window.xmasPlayVideo(); }]].forEach(function (t) {
+    if (last && !window.__xmasTest) [['typing', '⌨️ 타자 배틀', function () { open('/typing.html'); }], ['film', '🎬 영상', function () { if (window.xmasPlayVideo) window.xmasPlayVideo(); }], ['rules', '🎁 게임 설명', function () { open('/stack.html'); }]].forEach(function (t) {
       var b = document.createElement('button'); b.id = t[0]; b.type = 'button'; b.className = last.className; b.textContent = t[1];
       b.onclick = function () { clearTimeout(timer); release(); b.blur(); t[2](); }; last.insertAdjacentElement('afterend', b);
     });

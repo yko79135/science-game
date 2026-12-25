@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STACK OR CHALLENGE</title>
+<style>
+/* 게임 설명: the slides of Stack_or_Challenge_v2.pptx as pictures, full screen. Slides 9 (SHIFT) and 10 (절대권력) are kept out of the normal run,
+   which ends at 8: the host opens them with the two small buttons or the keys 9 and 0, when the wheel lands on them. */
+html,body{margin:0;height:100%;overflow:hidden;background:#fff8e7;transition:background .3s}
+body.dark{background:#184c3a}
+img{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .25s;cursor:pointer}
+img.on{opacity:1}
+body.idle,body.idle img{cursor:none}
+#bar{position:fixed;left:0;right:0;bottom:1.6vh;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 1.6vw;pointer-events:none;transition:opacity .25s,visibility .25s}
+body.idle #bar{opacity:0;visibility:hidden}
+#bar span{display:flex;gap:8px;align-items:center}
+#bar a,#bar button{pointer-events:auto;box-sizing:border-box;font:700 max(14px,2.1vh) system-ui,sans-serif;color:#fff7df;background:#14382bee;border:1px solid #fff7df66;border-radius:999px;padding:.5em 1.1em;text-decoration:none;white-space:nowrap;cursor:pointer}
+#bar button:disabled{opacity:.35;cursor:default}
+#bar .s{font-size:max(12px,1.6vh);background:#14382b99}
+#bar .s.on{background:#b3282d}
+@media (max-width:600px){#bar{flex-wrap:wrap;justify-content:center;bottom:12px}}
+</style></head><body>
+<div id="bar"><a href="/" id="backLink">← 룰렛</a><span><button class="s" id="sh">SHIFT</button><button class="s" id="ab">절대권력</button></span><span><button id="pv">‹ 이전</button><button id="nx">다음 ›</button></span></div>
+<script>
+(function () {
+  var RUN = 8, $ = function (i) { return document.getElementById(i); }, im = [], at = 0, last = 0, idle = 0;
+  for (var i = 1; i <= 10; i++) { var x = new Image(); x.src = '/art/stack-' + i + '.webp'; x.alt = i + '장'; x.onclick = next; document.body.insertBefore(x, $('bar')); im.push(x); }
+  function show(k) {
+    at = k; if (k < RUN) last = k;
+    im.forEach(function (x, n) { x.classList.toggle('on', n === k); x.style.zIndex = n === k ? 1 : 0; });
+    document.body.classList.toggle('dark', k === 0 || k === 7);
+    $('pv').disabled = k === 0; $('nx').disabled = k >= RUN - 1;
+    $('sh').classList.toggle('on', k === 8); $('ab').classList.toggle('on', k === 9);
+  }
+  function next() { if (at < RUN - 1) show(at + 1); } // never runs on into 9 and 10
+  function prev() { if (at >= RUN) show(last); else if (at) show(at - 1); } // from 9 or 10 back to the slide before
+  function special(k) { show(at === k ? last : k); }
+  function wake() { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(function () { document.body.classList.add('idle'); }, 2500); }
+  function bye(e) { if (window.parent === window) { if (e.type === 'keydown') location.href = '/'; return; } e.preventDefault(); window.parent.postMessage('xmasRaceClose', location.origin); }
+  $('pv').onclick = prev; $('nx').onclick = next; $('sh').onclick = function () { special(8); }; $('ab').onclick = function () { special(9); }; $('backLink').onclick = bye;
+  $('bar').addEventListener('click', function () { if (document.activeElement) document.activeElement.blur(); }); // so Space and Enter always turn the page
+  ['pointermove', 'pointerdown'].forEach(function (t) { document.addEventListener(t, wake); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') bye(e);
+    else if (/^(ArrowRight|ArrowDown|PageDown| |Enter)$/.test(e.key)) { e.preventDefault(); next(); }
+    else if (/^(ArrowLeft|ArrowUp|PageUp|Backspace)$/.test(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === '9') special(8);
+    else if (e.key === '0') special(9);
+  });
+  show(0); wake();
+})();
+</script></body></html>
