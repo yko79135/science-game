@@ -22,15 +22,16 @@
     return done[p];
   };
   // photos turned to one side (-1 = the person looks to the left of the picture): on a body that faces the other way they are mirrored. xmasFaceTurn(picture, name) once per finished face picture, then xmasFaceSide(picture, 1 or -1)
-  var LOOKS = {'박세원': -1, '이은총': -1, '홍성철': -1, '김경희': -1, '최윤진': -1, '한지애': -1, '현세은': -1, '고영찬': -1,
+  var LOOKS = {'박세원': -1, '이은총': -1, '김경희': -1, '최윤진': -1, '한지애': -1, '현세은': -1, '고영찬': -1,
     '오승환': 1, '송경선': 1, '오민진': 1, '허원강': 1, '임예을': 1, '이재욱': 1, '최윤미': 1, '이승현': 1}; // everyone else looks straight ahead
   // pictures cut at the jaw (no neck): the head sits lower, down in the collar of the winter coats (race.html)
-  var LOW = '강성민 김인걸 이승현 박병도 허원강 이재욱 오승환 송재승 김도헌 현세은 김은진 김경희 홍성혜 최윤진'.split(' ');
+  var LOW = '강성민 김인걸 이승현 박병도 허원강 이재욱 오승환 송재승 김도헌 현세은 김은진 김경희 홍성혜 최윤진 홍성철'.split(' ');
   window.xmasFaceTurn = function (c, name) {
     c._low = LOW.indexOf(name) >= 0;
+    if (window.xmasBody && xmasBody.ribbon) xmasBody.ribbon(c, name);
     if (!LOOKS[name]) return c;
     var m = document.createElement('canvas'); m.width = c.width; m.height = c.height; var g = m.getContext('2d');
-    g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); c._look = LOOKS[name]; m._low = c._low; c._flip = m; return c;
+    g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); c._look = LOOKS[name]; if (window.xmasBody && xmasBody.ribbon) xmasBody.ribbon(m, name, 1); m._low = c._low; c._flip = m; return c;
   };
   window.xmasFaceSide = function (c, dir) { return dir * (c._look || 0) < 0 ? c._flip : c; };
 

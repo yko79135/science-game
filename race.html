@@ -332,7 +332,7 @@ function crowd(x0, x1, y, s, t, hype) { // everyone who isn't playing cheers fro
   list.forEach(function (pi, j) {
     var x = lerp(x0, x1, (j + 0.5) / list.length); if (x < -s || x > W + s) return;
     var b = Math.abs(Math.sin(t * (4 + 4 * hype) + j * 1.7)) * s * (0.08 + 0.35 * hype), yy = y - (j % 2) * s * 0.35 - b;
-    g.fillStyle = OC[(pi * 5 + 2) % OC.length]; if (XB.ready()) { XB.bust(g, XB.colors[(pi * 5 + 2) % 7], x - s * 0.38, yy - s * 0.24, s * 0.76, s); g.fillStyle = ['#c22a2a', '#2456b8', '#2c9a63', '#d6a02f', '#8d4aa6', '#e9e4d6', '#7a4a26'][(pi * 5 + 2) % 7]; } else { rr(x - s * 0.36, yy - s * 0.25, s * 0.72, s * 0.95 + b, s * 0.2); g.fill(); }
+    g.fillStyle = OC[(pi * 5 + 2) % OC.length]; if (XB.ready()) { XB.bust(g, XB.wears(people[pi].name) || XB.colors[(pi * 5 + 2) % 7], x - s * 0.38, yy - s * 0.24, s * 0.76, s); g.fillStyle = ['#c22a2a', '#2456b8', '#2c9a63', '#d6a02f', '#8d4aa6', '#e9e4d6', '#7a4a26'][XB.wears(people[pi].name) ? 2 : (pi * 5 + 2) % 7]; } else { rr(x - s * 0.36, yy - s * 0.25, s * 0.72, s * 0.95 + b, s * 0.2); g.fill(); }
     if (hype > 0.4) { g.strokeStyle = g.fillStyle; g.lineWidth = s * 0.16; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - s * 0.3, yy); g.lineTo(x - s * 0.55, yy - s * 0.6); g.moveTo(x + s * 0.3, yy); g.lineTo(x + s * 0.55, yy - s * 0.6); g.stroke(); }
     g.drawImage(people[pi].spr, x - s / 2, yy - s * 1.05, s, s);
   });
@@ -382,7 +382,7 @@ function chin(spr) { // where the chin is in a face picture (0..1): the lowest s
 function puppet(x, y, u, k, p, t) {
   var s = suit(k), d = p.dir || 1, spr = xmasFaceSide(face(k), d), S = shoulder(p), ft = p.feet || [[-0.18, 0], [0.18, 0]], hd = p.hand || [0.27, 0.62], bh = p.back || [-0.26, 0.63], hip = [0, -S[3]];
   var pants = p.pants || '#2b3a55', coat = p.coat || s.coat;
-  var v = p.coat ? 'fence' : {red: 'red', blue: 'blue', gold: 'gold', green: 'green'}[s.id], xb = XB.ready();
+  var v = XB.ready() && XB.wears(nm(k)) || (p.coat ? 'fence' : {red: 'red', blue: 'blue', gold: 'gold', green: 'green'}[s.id]), xb = XB.ready();
   g.save(); g.translate(x, y); if (p.alpha != null) g.globalAlpha = p.alpha; g.scale(d * (p.flat || 1), 1); g.translate(0, -0.95 * u); g.rotate(p.rot || 0); g.translate(0, 0.95 * u);
   var scarf = function () { // two narrow striped tails with a fringe, so they never read as a sleeve
     var sf = p.wind == null ? 0.35 : p.wind; g.lineJoin = 'round';
@@ -800,7 +800,7 @@ function skiDraw(t) {
   var gr = g.createLinearGradient(0, H * 0.4, 0, H); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#bcd2ef');
   for (j = Math.floor(x0 / 3.1); j < x1 / 3.1; j++) { x = j * 3.1; if (x > kL + 3) { var th = uz * (2.8 + hsh(j, 5)); sp(j % 4 ? 'sp-pine' : 'sp-lights', SX(x), SY(kHill(x)) + th * 0.2, th); } } // foot buried in the slope
   if (x1 > kL + 14) crowd(SX(kL + kX(96)), SX(kL + kX(150)), 0, 0.001, t, 0);
-  var cs = uz * 0.8, list = []; for (j = 0; j < N; j++) if (j !== race.who[0] && j !== race.who[1]) list.push(j); list.forEach(function (pi, n) { x = kL + 16 + n * 1.05; var sx = SX(x); if (sx < -cs || sx > W + cs) return; var b = Math.abs(Math.sin(t * 7 + n)) * cs * (st[0].land > 0 ? 0.4 : 0.15), sy = SY(kHill(x)) - b; if (XB.ready()) XB.bust(g, XB.colors[(pi * 5 + 2) % 7], sx - cs * 0.38, sy - cs * 0.6, cs * 0.76, cs); else { g.fillStyle = OC[(pi * 5 + 2) % OC.length]; rr(sx - cs * 0.35, sy - cs * 0.6, cs * 0.7, cs, cs * 0.2); g.fill(); } g.drawImage(people[pi].spr, sx - cs / 2, sy - cs * 1.4, cs, cs); });
+  var cs = uz * 0.8, list = []; for (j = 0; j < N; j++) if (j !== race.who[0] && j !== race.who[1]) list.push(j); list.forEach(function (pi, n) { x = kL + 16 + n * 1.05; var sx = SX(x); if (sx < -cs || sx > W + cs) return; var b = Math.abs(Math.sin(t * 7 + n)) * cs * (st[0].land > 0 ? 0.4 : 0.15), sy = SY(kHill(x)) - b; if (XB.ready()) XB.bust(g, XB.wears(people[pi].name) || XB.colors[(pi * 5 + 2) % 7], sx - cs * 0.38, sy - cs * 0.6, cs * 0.76, cs); else { g.fillStyle = OC[(pi * 5 + 2) % OC.length]; rr(sx - cs * 0.35, sy - cs * 0.6, cs * 0.7, cs, cs * 0.2); g.fill(); } g.drawImage(people[pi].spr, sx - cs / 2, sy - cs * 1.4, cs, cs); });
   g.fillStyle = gr; g.beginPath(); g.moveTo(SX(Math.max(x0, kL)), H + 60); for (x = Math.max(x0, kL); x <= x1; x += (x1 - x0) / 60) g.lineTo(SX(x), SY(kHill(x))); g.lineTo(SX(x1), H + 60); g.fill();
   if (x0 < kL) { // wooden in-run tower with lanterns
     g.strokeStyle = '#5a3a1f'; g.lineWidth = uz * 0.18; for (j = Math.max(0, Math.floor(x0 / 2.4)); j * 2.4 < Math.min(x1, kL); j++) { x = j * 2.4; g.beginPath(); g.moveTo(SX(x), SY(x * 0.5463 + 0.2)); g.lineTo(SX(x), H + 60); g.moveTo(SX(x), SY(x * 0.5463 + 1.2)); g.lineTo(SX(x + 2.4), SY((x + 2.4) * 0.5463 + 2.4)); g.stroke(); if (j % 2) sp('sp-lamp', SX(x), SY(x * 0.5463 + 0.3), uz * 2); }

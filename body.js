@@ -7,7 +7,11 @@
   // width, and how far the picture reaches past the upper and lower joint
   var SIZE = {arm: [0.22, 0.09, 0.05], fore: [0.2, 0.08, 0.13], thigh: [0.235, 0.09, 0.09], shin: [0.205, 0.08, 0.05]};
   var im = new Image(), ok = false; im.onload = function () { ok = true; }; im.src = '/art/sp-body.webp';
-  function put(g, v, part, x, y, w, h) { var m = M[ROW[v] || 0][COL[part]]; g.drawImage(im, m[0], m[1], m[2], m[3], x, y, w, h); }
+  // one person's own party outfit (12/25): the green elf dress and the hair ribbon, drawn by art/sp-elf.webp (500 px = 1 unit)
+  var WEARS = {'오민진': 'elf'}, elf = new Image(), elfOk = false, wait = [];
+  var E = {torso: [0, 0, 330, 460], arm: [338, 0, 110, 205], fore: [456, 0, 100, 240], thigh: [564, 0, 118, 245], shin: [690, 0, 103, 190], boot: [801, 0, 180, 133], bow: [989, 0, 300, 230]};
+  elf.onload = function () { elfOk = true; wait.forEach(function (f) { f(); }); wait = []; }; elf.src = '/art/sp-elf.webp';
+  function put(g, v, part, x, y, w, h) { if (v === 'elf' && elfOk) { var e = E[part]; g.drawImage(elf, e[0], e[1], e[2], e[3], x, y, w, h); return; } var m = M[ROW[v] || 0][COL[part]]; g.drawImage(im, m[0], m[1], m[2], m[3], x, y, w, h); }
   function ik(x1, y1, x2, y2, a, b, bend) { var dx = x2 - x1, dy = y2 - y1, d = Math.max(Math.abs(a - b) + 0.01, Math.min(Math.hypot(dx, dy), a + b - 0.002)), q = Math.atan2(dy, dx), c = Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d)))) * bend; return [x1 + Math.cos(q + c) * a, y1 + Math.sin(q + c) * a, x1 + Math.cos(q) * d, y1 + Math.sin(q) * d]; }
   // the ankle sits inside the boot's shaft: where it is, seen from the middle of the sole
   function ankle(shoe) { return shoe === 'fence' ? [-0.027, -0.105] : [-0.006, -0.17]; }
@@ -21,6 +25,11 @@
     return [ex, ey, ex + Math.cos(b) * L, ey + Math.sin(b) * L];
   }
   window.xmasBody = {
+    wears: function (name) { return elfOk && WEARS[name] || ''; },
+    ribbon: function (c, name, mirror) { // ties the ribbon into the hair of a finished face picture
+      if (!WEARS[name]) return; var f = function () { var g = c.getContext('2d'), k = c.width / 200, e = E.bow; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.scale(k, k); if (mirror) { g.translate(200, 0); g.scale(-1, 1); } g.translate(70, 35); g.rotate(-0.42); g.drawImage(elf, e[0], e[1], e[2], e[3], -44, -25, 88, 67); g.restore(); };
+      if (elfOk) f(); else wait.push(f);
+    },
     arm: function (g, u, v, x1, y1, x2, y2, trail) { var j = elbow(x1, y1, x2, y2, trail); this.bone(g, u, v, 'arm', x1, y1, j[0], j[1]); this.bone(g, u, v, 'fore', j[0], j[1], j[2], j[3]); return j; },
     // hip joint (x, y), foot = [x, y of the sole, turn], thigh and shin length; the boot always stays on the end of the shin. Returns where the boot was put
     leg: function (g, u, v, shoe, x, y, f, a, b) {
@@ -47,12 +56,12 @@
       g.save(); g.translate(x1 * u, y1 * u); g.rotate(Math.atan2(y2 - y1, x2 - x1) - Math.PI / 2); put(g, v, part, -s[0] / 2 * u, -s[1] * u, s[0] * u, (L + s[1] + low) * u); g.restore();
     },
     sleeve: function (g, u, v, x1, y1, x2, y2) { // a forearm without its hand, for a hand that holds something
-      var m = M[ROW[v] || 0][COL.fore], s = SIZE.fore, L = Math.hypot(x2 - x1, y2 - y1), h = L + s[1] + s[2], k = 0.71;
-      g.save(); g.translate(x1 * u, y1 * u); g.rotate(Math.atan2(y2 - y1, x2 - x1) - Math.PI / 2); g.drawImage(im, m[0], m[1], m[2], m[3] * k, -s[0] / 2 * u, -s[1] * u, s[0] * u, h * k * u); g.restore();
+      var pick = v === 'elf' && elfOk, m = pick ? E.fore : M[ROW[v] || 0][COL.fore], s = SIZE.fore, L = Math.hypot(x2 - x1, y2 - y1), h = L + s[1] + s[2], k = 0.71;
+      g.save(); g.translate(x1 * u, y1 * u); g.rotate(Math.atan2(y2 - y1, x2 - x1) - Math.PI / 2); g.drawImage(pick ? elf : im, m[0], m[1], m[2], m[3] * k, -s[0] / 2 * u, -s[1] * u, s[0] * u, h * k * u); g.restore();
     },
-    torso: function (g, u, v) { put(g, v, 'torso', -0.3 * u, -0.66 * u, 0.6 * u, 0.79 * u); }, // origin = hips
+    torso: function (g, u, v) { if (v === 'elf' && elfOk) put(g, v, 'torso', -0.33 * u, -0.66 * u, 0.66 * u, 0.92 * u); else put(g, v, 'torso', -0.3 * u, -0.66 * u, 0.6 * u, 0.79 * u); }, // origin = hips
     boot: function (g, u, v) { var h = v === 'fence' ? 0.18 : 0.265; put(g, v, 'boot', -0.125 * u, (0.03 - h) * u, 0.36 * u, h * u); // sole at +0.03
       g.strokeStyle = '#0b1026'; g.lineWidth = 0.02 * u; g.lineCap = 'round'; g.beginPath(); g.moveTo(-0.108 * u, (0.035 - h) * u); g.lineTo((v === 'fence' ? 0.05 : 0.082) * u, (0.035 - h) * u); g.stroke(); },
-    bust: function (g, v, x, y, w, h) { put(g, v, 'torso', x, y, w, h); }
+    bust: function (g, v, x, y, w, h) { if (v === 'elf' && elfOk) g.drawImage(elf, 15, 0, 300, 395, x, y, w, h); else put(g, v, 'torso', x, y, w, h); }
   };
 })();
