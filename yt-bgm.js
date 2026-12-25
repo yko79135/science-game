@@ -57,7 +57,7 @@
     var w = btn.offsetWidth, h = btn.offsetHeight, side = 0, busy = [];
     d.querySelectorAll('button,a,aside,.panel').forEach(function (x) {
       if (tab.contains(x)) return; var b = x.getBoundingClientRect(); if (!b.width || !b.height || b.top > 200 || d.defaultView.getComputedStyle(x).visibility === 'hidden') return;
-      if (x.tagName === 'ASIDE') { if (b.right > W - 60 && b.left > W / 2) side = W - b.left; } else busy.push(b);
+      if (x.tagName === 'ASIDE') { if (b.right > W - w - 20 && b.left > W / 2) side = W - b.left; } else busy.push(b);
     });
     var right = side + 10, y = 10;
     for (; y < 170; y += 2) if (!busy.some(function (b) { return b.right > W - right - w - 8 && b.left < W - right + 8 && b.bottom > y - 5 && b.top < y + h + 5; })) break;
