@@ -1,13 +1,14 @@
 /* Background music from YouTube on the roulette page and the pages opened on top of it, wherever the site has no music of its own (user, 12/25).
    The player itself is in a small window (bgm.html), so nothing but the on/off button at the top right is seen here. This file opens that window and tells it when to
    sound: silent during the opening, 랜덤게임, a running pinball draw and 영상 (music.js: xmasMusic.free()). The button at the top right (user, 12/25) or key M opens the window, then turns the music on and off.
+   Every load of the page starts with the music off, even if its window is still open (user, 12/25).
    Not on phones and not on admin.html. */
 (function () {
   if (window.parent !== window || !/^\/(index(\.html)?)?$/.test(location.pathname) || window.__xmasTest || !window.BroadcastChannel || Math.min(innerWidth, screen.width) < 900) return;
   var ch = new BroadcastChannel('xmasYt'), START_VOL = 25;
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  var on = get('xmasYt') !== 'off', vol = get('xmasYtVol') === null ? START_VOL : Math.max(0, Math.min(100, +get('xmasYtVol') || 0));
+  var on = false, vol = get('xmasYtVol') === null ? START_VOL : Math.max(0, Math.min(100, +get('xmasYtVol') || 0));
   var seen = 0, info = {}, opened = 0, blocked = false;
 
   var css = document.createElement('style');
@@ -26,7 +27,7 @@
       var w = window.open('/bgm.html', 'xmasBgm', 'popup,width=440,height=400,left=' + Math.max(0, screen.availWidth - 460) + ',top=' + Math.max(0, screen.availHeight - 480));
       blocked = !w;
     }
-    set('xmasYt', on ? 'on' : 'off'); flash(); tick();
+    flash(); tick();
   }
   btn.onclick = function () { btn.blur(); press(); };
   bar.oninput = function () { vol = +bar.value; set('xmasYtVol', vol); tick(); }; bar.onchange = function () { bar.blur(); };
