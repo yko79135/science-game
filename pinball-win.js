@@ -25,6 +25,8 @@
     });
   };
   addEventListener('resize', window.fitWinners);
+  // from 추첨 시작 until the last ball is in and the winners popup is closed: the background music (yt-bgm.js) stays silent (user, 12/25)
+  window.__bgmBusy = function () { return (running && marbles.length > 0) || !document.getElementById('win').classList.contains('hidden'); };
 
   // full screen (side panel hidden): the board is clean, and three buttons come up when the mouse goes to the top left corner, or on a tap there (user, 12/25):
   // back to the roulette, start the draw, and the 스페셜 디럭스 switch. The last two press the page's own buttons, so both places always agree.

@@ -49,8 +49,8 @@
   function set2(v) { try { if (v) sessionStorage.setItem('xmasYtOpen', 1); else sessionStorage.removeItem('xmasYtOpen'); } catch (e) {} }
   function was() { try { return !!sessionStorage.getItem('xmasYtOpen'); } catch (e) { return false; } }
   var t0 = Date.now();
-  // the roulette with SHIFT and 절대권력, 퀴즈, 사진 맞추기, 타자 배틀, 투표 and 게임 설명; never 랜덤게임, 핀볼 추첨, 영상 or the opening (user, 12/25)
-  var PLAYS = /^\/(quiz|photo|typing|vote|stack)(\.html)?$/;
+  // the roulette with SHIFT and 절대권력, 퀴즈, 사진 맞추기, 타자 배틀, 투표 and 게임 설명; also 핀볼 until 추첨 시작 is pressed (__bgmBusy in pinball-win.js); never 랜덤게임, a pinball draw, 영상 or the opening (user, 12/25)
+  var PLAYS = /^\/(quiz|photo|typing|pinball|vote|stack)(\.html)?$/;
   function free() {
     if (!(window.xmasMusic && window.xmasMusic.free && window.xmasMusic.free())) return false;
     var f = document.querySelector('#xgOv iframe');
