@@ -71,15 +71,17 @@
   if (sv && SONGS[sv.i]) load(cur, sv.i, sv.t); else load(cur, 0);
   cur.mix = 1;
   function level() { var v = get(localStorage, 'christmas-volume'); return 0.6 * (v === null ? 0.7 : Math.min(1, Math.max(0, Number(v) || 0))); }
-  function vol(p) { p.a.volume = Math.max(0, Math.min(1, gain * level() * Math.sin(p.mix * Math.PI / 2))); }
+  function vol(p) { p.a.volume = Math.max(0, Math.min(1, duck * gain * level() * Math.sin(p.mix * Math.PI / 2))); }
   // one small mixer: fades in and out, crossfades, pauses what is silent, restarts what stopped. Timed by the clock, because browsers slow timers in a hidden tab
-  var last = performance.now(), FADE = 3;
+  var last = performance.now(), FADE = 3, duck = 1, duckEnd = 0;
+  addEventListener('xmasduck', function () { duckEnd = performance.now() + 2400; }); // the song steps back for the fanfare in the opening (intro.js)
   setInterval(function () {
     var now = performance.now(), dt = Math.min(1.5, (now - last) / 1000); last = now;
     var want = on && !busy() ? 1 : 0;
     gain = want ? Math.min(1, gain + dt * 0.75) : Math.max(0, gain - dt * 1.5);
     if (!cur.a.paused && cur.a.readyState > 2) cur.mix = Math.min(1, cur.mix + dt / FADE); // the old song holds until the new one really sounds
     if (cur.a.paused || cur.a.readyState > 2) old.mix = Math.max(0, Math.min(old.mix, 1 - cur.mix));
+    duck = now < duckEnd ? Math.max(0.3, duck - dt * 5) : Math.min(1, duck + dt * 0.6);
     vol(cur); vol(old);
     if (cur.bad && now && Date.now() - cur.bad > 1500) change(nextOf(cur.i), true);
     else if (want && cur.a.paused && !blocked && !cur.bad) start(cur);

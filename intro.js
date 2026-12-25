@@ -12,6 +12,7 @@
   var T_TITLE = 3300, T_SIDE = 3700, T_WALK = 5000, T_AMB = 5600, T_SUB = 4700, T_GO = 5100;
   var root, bg, cv, cx, titleEl, smallEl, subEl, goEl, tapEl, skipEl, lockEl, letters = [];
   var sprites = null, names = null, W = 0, H = 0, U = 0, S = 0, dpr = 1;
+  var SOLO_NAME = '오민진', SOLO = 6300, SOLO_MS = 5000, solo = null, soloHead = null; // 짜라란~: one person's own entrance right after the title (user, 12/25); the skits start after it
   var state = 'off', t0 = 0, raf = 0, seekT = null, lastSoundT = -1, flashA = 0;
 
   /* ---------- helpers ---------- */
@@ -35,14 +36,14 @@
     return JSON.parse(new TextDecoder().decode(pt));
   }
   function loadImg(src) { return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = src; }); }
-  async function faceSprite(src) { // white sticker outline + soft shadow
-    var img = await loadImg(src), Z = 200, pad = 14;
+  async function faceSprite(src, big) { // white sticker outline + soft shadow
+    var img = await loadImg(src), Z = big || 200, q = Z / 200, pad = 14 * q;
     var k = Math.min((Z - 2 * pad) / img.width, (Z - 2 * pad) / img.height), w = img.width * k, h = img.height * k, x = (Z - w) / 2, y = (Z - h) / 2;
     var m = canvas(Z), mc = m.getContext('2d');
-    for (var a = 0; a < 16; a++) mc.drawImage(img, x + Math.cos(a * Math.PI / 8) * 6, y + Math.sin(a * Math.PI / 8) * 6, w, h);
+    for (var a = 0; a < 16; a++) mc.drawImage(img, x + Math.cos(a * Math.PI / 8) * 6 * q, y + Math.sin(a * Math.PI / 8) * 6 * q, w, h);
     mc.globalCompositeOperation = 'source-in'; mc.fillStyle = '#fff'; mc.fillRect(0, 0, Z, Z);
     var c = canvas(Z), cc = c.getContext('2d');
-    cc.shadowColor = 'rgba(0,0,0,.45)'; cc.shadowBlur = 8; cc.shadowOffsetY = 5; cc.drawImage(m, 0, 0);
+    cc.shadowColor = 'rgba(0,0,0,.45)'; cc.shadowBlur = 8 * q; cc.shadowOffsetY = 5 * q; cc.drawImage(m, 0, 0);
     cc.shadowColor = 'transparent'; cc.drawImage(img, x, y, w, h);
     return c;
   }
@@ -58,7 +59,7 @@
   }
   var ornaments = null;
   function spr(i) { i = ((i % N) + N) % N; if (sprites) return sprites[i]; if (!ornaments) { ornaments = []; for (var k = 0; k < N; k++) ornaments.push(ornSprite(k)); } return ornaments[i]; }
-  async function tryFaces(p) { var d = await unlock(p); prepVideo(d); var sw = window.xmasFaceSwap ? (await window.xmasFaceSwap(p)).cut : {}; /* newer photos; d itself must stay as it is, it is the video's key */ var out = await Promise.all(d.faces.map(function (f, i) { return faceSprite(sw[d.names[i]] || f).then(function (c) { return window.xmasFaceTurn ? xmasFaceTurn(c, d.names[i]) : c; }); })); sprites = out; names = d.names; return true; }
+  async function tryFaces(p) { var d = await unlock(p); prepVideo(d); var sw = window.xmasFaceSwap ? (await window.xmasFaceSwap(p)).cut : {}; /* newer photos; d itself must stay as it is, it is the video's key */ var out = await Promise.all(d.faces.map(function (f, i) { return faceSprite(sw[d.names[i]] || f).then(function (c) { return window.xmasFaceTurn ? xmasFaceTurn(c, d.names[i]) : c; }); })); var si = d.names.indexOf(SOLO_NAME), big = si < 0 ? null : await faceSprite(sw[SOLO_NAME] || d.faces[si], 640); if (big && window.xmasFaceTurn) xmasFaceTurn(big, SOLO_NAME); soloHead = big; sprites = out; names = d.names; return true; }
 
   /* ---------- the video: 🎬 영상 in the menu (button in game.js), or right after the opening ----------
      It shows real people, so the site only holds an encrypted copy (video.enc = 12-byte iv + AES-GCM). Its key is in video-key.json,
@@ -176,6 +177,14 @@
     boing: function (n) { tone('sine', 180, 520, n, 0.35, 0.22); tone('triangle', 260, 700, n + 0.05, 0.3, 0.08); },
     slip: function (n) { tone('sine', 900, 200, n, 0.3, 0.1); noise(n + 0.32, 0.2, 0.55, 'lowpass', 900, 200); },
     bells: function (n) { for (var i = 0; i < 5; i++) noise(n + i * 0.06, 0.08, 0.1, 'highpass', 7000); }
+  };
+  // 짜라란~: three quick notes up to a bright held chord with a shimmer and a cymbal
+  SFX.tada = function (n) {
+    tell('xmasduck');
+    [[0, 392], [0.13, 523.25], [0.26, 659.25]].forEach(function (x) { tone('sawtooth', x[1], 0, n + x[0], 0.2, 0.13); tone('triangle', x[1] * 2, 0, n + x[0], 0.22, 0.12); });
+    [261.63, 523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone('sawtooth', f, 0, n + 0.42, 1.7, i ? 0.085 : 0.12); tone('triangle', f * 1.003, 0, n + 0.42, 2, 0.12); });
+    noise(n + 0.42, 1.5, 0.2, 'highpass', 6000); tone('sine', 90, 45, n + 0.42, 0.4, 0.4);
+    [2093, 2637, 3136, 4186, 3136, 4186].forEach(function (f, i) { tone('sine', f, 0, n + 0.55 + i * 0.09, 0.5, 0.05); });
   };
   /* ---------- fireworks: the 3 intro ones carry the faces; then ambient ones every 2.6 s ---------- */
   var INTRO_FW = [{L: 150, x: .3, y: .3, hue: 0, faces: [0, 9]}, {L: 650, x: .7, y: .24, hue: 130, faces: [9, 18]}, {L: 1150, x: .5, y: .2, hue: 45, faces: [18, 26]}];
@@ -374,7 +383,7 @@
       var bu = u * 0.88, cw = a.walk ? Math.cos(ph) : 0;
       xmasBody.figure(cx, bu, own || {red: 'red', green: 'green', sheep: 'cream', sweater: 'blue', deer: 'brown', gold: 'gold'}[a.cost] || 'red', {
         hip: 0.595 - Math.abs(sw) * 0.045, feet: [[-0.08 + sw * 0.21, -Math.max(0, cw) * 0.09], [0.1 - sw * 0.21, -Math.max(0, -cw) * 0.09]], // legs nearly straight: people walk upright
-        back: a.armsFwd ? [0.3, -0.12] : [-0.24 - sw * 0.2, 0.13 - Math.abs(sw) * 0.03], hand: a.armUp ? [0.44 + Math.sin(ph * 2) * 0.03, -0.8] : a.armsFwd ? a.carry ? [0.5, -0.16] : [0.58, -0.5] : [0.26 + sw * 0.2, 0.13 - Math.abs(sw) * 0.03],
+        back: a.tada ? [-0.5, -0.66 + a.tada] : a.armsFwd ? [0.3, -0.12] : [-0.24 - sw * 0.2, 0.13 - Math.abs(sw) * 0.03], hand: a.tada ? [0.47, -0.78 + a.tada] : a.armUp ? [0.44 + Math.sin(ph * 2) * 0.03, -0.8] : a.armsFwd ? a.carry ? [0.5, -0.16] : [0.58, -0.5] : [0.26 + sw * 0.2, 0.13 - Math.abs(sw) * 0.03],
         held: a.carry === 'gift' ? function () { cx.fillStyle = '#8f1322'; cx.fillRect(bu * 0.26, -bu * 0.46, bu * 0.48, bu * 0.42); cx.fillStyle = '#d7263d'; cx.fillRect(bu * 0.28, -bu * 0.44, bu * 0.44, bu * 0.38); cx.fillStyle = '#f2c94c'; cx.fillRect(bu * 0.46, -bu * 0.44, bu * 0.08, bu * 0.38); cx.fillRect(bu * 0.28, -bu * 0.3, bu * 0.44, bu * 0.08); } : null
       });
       neck = -bu * (1.09 - Math.abs(sw) * 0.045);
@@ -400,6 +409,7 @@
       [-1, 1].forEach(function (s) { var bx0 = s * u * 0.25, by0 = neck - u * 0.62; cx.beginPath(); cx.moveTo(bx0, by0); cx.lineTo(bx0 + s * u * 0.18, by0 - u * 0.35); cx.moveTo(bx0 + s * u * 0.08, by0 - u * 0.15); cx.lineTo(bx0 + s * u * 0.3, by0 - u * 0.18); cx.moveTo(bx0 + s * u * 0.13, by0 - u * 0.26); cx.lineTo(bx0 + s * u * 0.02, by0 - u * 0.45); cx.stroke(); });
     }
     cx.restore();
+    if (a.head) { cx.save(); cx.translate(a.x, yg - hop + neck); headOn(cx, xmasFaceSide(a.head, (a.dir || 1) * (a.scaleX || 1)), 0, 0, HS, a.headRot || 0); cx.restore(); return; }
     drawHead(a.face, a.x, yg - hop + neck, HS, a.headRot || 0, a.squash ? 1 + a.squash : 0, a.squash ? 1 - a.squash : 0, (a.dir || 1) * (a.scaleX || 1));
   }
   function bubble(txt, x, y, p, col) { // "짝!" / "퍽!" pops
@@ -607,6 +617,64 @@
     cx.restore();
   }
 
+  /* ---------- the solo entrance: a round stage opens over everything, the person leaps in, and the light bursts out behind ---------- */
+  function planSolo(t) { // decided once per opening, before its moment: without faces (locked browser) the opening runs as it always did
+    if (solo != null || t < T_WALK - 500) return;
+    solo = !!(names && soloHead && names.indexOf(SOLO_NAME) >= 0 && window.xmasBody && xmasBody.ready() && xmasBody.wears(SOLO_NAME));
+    T_WALK = solo ? SOLO + SOLO_MS + 100 : 5000;
+  }
+  function soloOpen(t) { var q = t - SOLO; return !solo || q < 0 || q > SOLO_MS ? 0 : q < 450 ? 1 - Math.pow(1 - q / 450, 3) : q > SOLO_MS - 400 ? Math.pow((SOLO_MS - q) / 400, 2) : 1; }
+  function drawSolo(t) {
+    var o = soloOpen(t); if (o <= 0) return;
+    var q = t - SOLO, land = 1070, hit = clamp((q - land) / 260, 0, 1), X = W / 2, big = Math.hypot(W, H) / 2, k = Math.min(H * 0.6, W * 0.62) / (U * 2.12), yg = H * 0.86, Y = yg - U * k * 1.15;
+    cx.save(); cx.beginPath(); cx.arc(X, Y, big * 1.25 * o, 0, 7); cx.clip();
+    var g = cx.createRadialGradient(X, Y, 0, X, Y, big); g.addColorStop(0, '#7d1a35'); g.addColorStop(0.55, '#3b0f33'); g.addColorStop(1, '#0d0a26'); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    // rays: two sets turning against each other; they shoot out on the landing
+    cx.save(); cx.translate(X, Y); cx.globalCompositeOperation = 'lighter';
+    var rl = big * 1.2 * (0.25 + 0.75 * easeOutBack(hit)), ra = 0.18 + 0.82 * hit;
+    [[14, 1, 0.5, 0.42], [10, -0.7, 0.42, 0.3]].forEach(function (r, ri) {
+      var rg = cx.createRadialGradient(0, 0, 0, 0, 0, rl); rg.addColorStop(0, 'rgba(255,236,170,' + r[3] * 1.6 * ra + ')'); rg.addColorStop(0.45, 'rgba(255,196,70,' + r[3] * ra + ')'); rg.addColorStop(1, 'rgba(255,170,40,0)'); cx.fillStyle = rg;
+      for (var i = 0; i < r[0]; i++) { var a = (i / r[0]) * 6.2832 + q / 2600 * r[1], w = Math.PI / r[0] * r[2]; cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(Math.cos(a - w) * rl, Math.sin(a - w) * rl); cx.lineTo(Math.cos(a + w) * rl, Math.sin(a + w) * rl); cx.fill(); }
+    });
+    var gr = U * k * (1.75 + 0.07 * Math.sin(q / 170)) * (0.4 + 0.6 * easeOutBack(hit)), gg = cx.createRadialGradient(0, 0, gr * 0.15, 0, 0, gr); // the glow around the whole figure
+    gg.addColorStop(0, 'rgba(255,246,205,' + 0.95 * ra + ')'); gg.addColorStop(0.5, 'rgba(255,214,110,' + 0.6 * ra + ')'); gg.addColorStop(1, 'rgba(255,190,70,0)'); cx.fillStyle = gg; cx.fillRect(-gr, -gr, gr * 2, gr * 2);
+    if (q > land) { var rp = (q - land) / 700; if (rp < 1) { cx.strokeStyle = 'rgba(255,240,190,' + (1 - rp) * 0.8 + ')'; cx.lineWidth = U * 0.3 * (1 - rp); cx.beginPath(); cx.arc(0, 0, (0.4 + 0.7 * rp) * big, 0, 7); cx.stroke(); } }
+    cx.restore();
+    // the floor
+    var fl = cx.createRadialGradient(X, yg, 0, X, yg, U * k * 1.6); fl.addColorStop(0, 'rgba(255,226,140,.75)'); fl.addColorStop(1, 'rgba(255,200,90,0)'); cx.save(); cx.translate(0, yg * 0.84); cx.scale(1, 0.16); cx.fillStyle = fl; cx.fillRect(0, yg - U * k * 1.7, W, U * k * 3.4); cx.restore();
+    if (q > land) {
+      for (var n = 0; n < 70; n++) { // confetti from both sides
+        var s = n % 2 ? 1 : -1, ct = (q - land) / 1000 - hash(n, 41) * 0.5; if (ct < 0) continue;
+        var vx = -s * W * (0.1 + 0.42 * hash(n, 42)), vy = -H * (0.75 + 0.75 * hash(n, 43)), px = X + s * W * 0.42 + vx * (1 - Math.exp(-1.5 * ct)) * 0.9, py = H * 0.95 + vy * ct * 0.95 + H * 0.52 * ct * ct;
+        if (py > H) continue; cx.save(); cx.translate(px, py); cx.rotate(ct * 6 + n); cx.scale(1, Math.cos(ct * 9 + n)); cx.fillStyle = ['#ff3b4e', '#ffd23f', '#3ddc84', '#ffffff', '#ffb347'][n % 5]; cx.fillRect(-U * 0.1, -U * 0.06, U * 0.2, U * 0.12); cx.restore();
+      }
+      for (n = 0; n < 16; n++) { // twinkles around the figure
+        var tw = ((q - land) / 900 + hash(n, 51)) % 1, ta = hash(n, 52, Math.floor((q - land) / 900 + hash(n, 51))) * 6.283, tr = U * k * (1.15 + 0.75 * hash(n, 53)), ts = U * 0.42 * Math.sin(tw * Math.PI) * (0.6 + hash(n, 54));
+        cx.save(); cx.translate(X + Math.cos(ta) * tr * 1.25, Y + Math.sin(ta) * tr * 0.8); cx.rotate(tw); cx.fillStyle = '#fffbe0'; cx.beginPath(); for (var e = 0; e < 8; e++) { var er = e % 2 ? ts * 0.16 : ts; cx.lineTo(Math.cos(e * Math.PI / 4) * er, Math.sin(e * Math.PI / 4) * er); } cx.fill(); cx.restore();
+      }
+    }
+    // the person: leaps up from below with a turn, lands, throws the arms up and sways a little
+    if (q > 350) {
+      var j = clamp((q - 350) / (land - 350), 0, 1), air = j < 1, sq = q > land ? Math.exp(-(q - land) / 130) * Math.cos((q - land) / 55) * 0.13 : 0, h = q > land + 700 ? Math.abs(Math.sin((q - land - 700) / 260)) * 0.035 : 0;
+      var y = air ? (1 - j) * (1 - j) * H * 0.75 - Math.sin(j * Math.PI) * H * 0.16 : 0, turn = air ? Math.cos(j * 4 * Math.PI) : 1;
+      cx.save(); cx.translate(X, yg + y); cx.scale(k * (1 + sq), k * (1 - sq));
+      drawChar({x: 0, face: names.indexOf(SOLO_NAME), head: soloHead, cost: 'red', dir: 1, scaleX: Math.abs(turn) < 0.12 ? 0.12 : turn, hop: h * U, tada: 0.001 + (air ? 0.35 * (1 - j) : 0) + 0.02 * Math.sin(q / 200), headRot: q > land ? Math.sin((q - land) / 330) * 0.05 : 0}, 0);
+      cx.restore();
+    }
+    if (q > land) {
+      var fs = Math.min(H * 0.12, W * 0.085); // the words land one by one
+      cx.font = '900 ' + fs + 'px "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round';
+      [['짜', -0.33, 0.42, -0.2], ['라', -0.285, 0.27, -0.12], ['란~', 0.3, 0.3, 0.14]].forEach(function (c, i) {
+        var p = clamp((q - land + 330 - i * 130) / 240, 0, 1); if (p <= 0) return;
+        cx.save(); cx.translate(X + c[1] * W, c[2] * H + Math.sin(q / 210 + i) * H * 0.008); cx.rotate(c[3]); var z = easeOutBack(p) * (i === 2 ? 1.12 : 1); cx.scale(z, z);
+        cx.strokeStyle = '#6b1023'; cx.lineWidth = fs * 0.22; cx.strokeText(c[0], 0, 0); var lg = cx.createLinearGradient(0, -fs / 2, 0, fs / 2); lg.addColorStop(0, '#fffbe0'); lg.addColorStop(1, '#ffc933'); cx.fillStyle = lg; cx.fillText(c[0], 0, 0); cx.restore();
+      });
+      if (q < land + 160) flashA = Math.max(flashA, 0.55 * (1 - (q - land) / 160));
+    }
+    cx.restore();
+    if (o < 1) { cx.strokeStyle = '#ffe08a'; cx.lineWidth = U * 0.1; cx.beginPath(); cx.arc(X, Y, big * 1.25 * o, 0, 7); cx.stroke(); }
+  }
+
   /* ---------- static background: night sky, snowy mountains, church ---------- */
   var bgImg = new Image(); bgImg.onload = function () { if (root && W) paintBg(); }; bgImg.src = '/art/bg-opening.webp';
   function paintBg() {
@@ -785,15 +853,17 @@
   function framed() { return W > H * 1.2 && PIC['sp-frame'].naturalWidth > 0; }
   function inFrame(f) { var m = H * 0.024, k = framed(); cx.save(); cx.beginPath(); cx.ellipse(W / 2, H * (k ? 0.51 : 0.5), k ? W * 0.489 : W / 2 - m, k ? H * 0.469 : H / 2 - m, 0, 0, 7); cx.clip(); f(); cx.restore(); }
   function render(t) {
-    if (!W) return;
+    if (!W) return; planSolo(t); var so = soloOpen(t);
     cx.clearRect(0, 0, W, H);
     // the scene and the fireworks stay inside the round frame; the flying and falling faces too, so they pass behind the frame (user)
     inFrame(function () { drawSnow(t, false); drawAurora(t); drawShootingStars(t); drawFireworks(t); if (t >= 0 && framed()) { drawIntroFaces(t); drawSideRain(t); } });
-    inFrame(function () { if (!framed()) drawLights(t); if (t >= 0 && W > H) { drawSkit(t, 1); drawSkit(t); } drawSnow(t, true); });
+    inFrame(function () { if (!framed()) drawLights(t); if (t >= 0 && W > H) { drawSkit(t, 1); drawSkit(t); } drawSnow(t, true); if (framed()) drawSolo(t); });
     if (framed()) cx.drawImage(PIC['sp-frame'], 0, 0, W, H);
     if (t >= 0 && W <= H) { drawSkit(t, 1); drawSkit(t); } // phones: the oval is narrow, let people walk over its edge
     if (t >= 0 && !framed()) { drawIntroFaces(t); drawSideRain(t); }
+    if (!framed()) drawSolo(t);
     if (flashA > 0) { cx.fillStyle = 'rgba(255,255,255,' + flashA + ')'; cx.fillRect(0, 0, W, H); flashA = 0; }
+    titleEl.style.opacity = clamp(1 - so * 2.5, 0, 1); // the title steps back for the solo and returns after it
     smallEl.style.opacity = clamp((t - (T_TITLE - 300)) / 500, 0, 1);
     for (var k = 0; k < letters.length; k++) {
       var p = clamp((t - T_TITLE - k * 60) / 700, 0, 1), sp = letters[k];
@@ -815,7 +885,7 @@
     var list = [];
     for (var i = Math.max(0, lastFw(b) - 2); i <= lastFw(b); i++) { var f = fw(i), k = i < 3 ? 1 : 0.45; list.push([f.L, 'whistle', k], [f.L + RISE, 'boom', k]); }
     for (i = 0; i < N; i++) list.push([INTRO_FW[i < 9 ? 0 : i < 18 ? 1 : 2].L + RISE + 40 + (i % 9) * 25, 'pop', 0.8]);
-    list.push([T_TITLE + 300, 'sparkle', 1]);
+    list.push([T_TITLE + 300, 'sparkle', 1]); if (solo) list.push([SOLO + 40, 'whistle', 1.6], [SOLO + 650, 'tada', 1]);
     [skit(b), skit(b, 1)].forEach(function (s) { if (s) list = list.concat(s.ev); });
     var n0 = ac.currentTime;
     list.forEach(function (x) { if (x[0] > a && x[0] <= b) SFX[x[1]](n0, x[2] || 1); });
@@ -854,7 +924,7 @@
   async function open(autoStart) {
     if (root || vidEl) return;
     var saved = null; try { saved = localStorage.getItem('xmasPw'); } catch (e) {}
-    state = 'wait'; build(); tell('xmasintrostart');
+    state = 'wait'; solo = null; T_WALK = 5000; build(); tell('xmasintrostart');
     raf = requestAnimationFrame(loop);
     if (autoStart) start();
     if (saved && !sprites) { try { await tryFaces(saved); } catch (e) {} }
