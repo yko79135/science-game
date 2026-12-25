@@ -13,27 +13,33 @@ body.ask #go{display:block}
 <script>
 /* The YouTube player for the background music (user, 12/25: it must not be seen on the roulette). A small window of its own, opened by yt-bgm.js on the roulette page,
    which tells it over a BroadcastChannel when to sound and how loud. It keeps the last order while the roulette page reloads.
+   Plays Joseph's playlist "Christmas" from start to end and over again; a song that cannot be played here is skipped. While it has to be silent the song is paused and goes on from there.
    Signed-in player first (www.youtube.com, so a Premium account has no ads); if YouTube refuses that, the same player without cookies. */
 (function () {
-  var VIDEO = '2rzbIrh5eJw', SIGNED = 'https://www.youtube.com', PLAIN = 'https://www.youtube-nocookie.com', $ = function (i) { return document.getElementById(i); };
+  var LIST = 'PLG7ZLIaIcwWc', SIGNED = 'https://www.youtube.com', PLAIN = 'https://www.youtube-nocookie.com', $ = function (i) { return document.getElementById(i); };
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   var host = Date.now() - (+get('xmasYtPlain') || 0) < 432e5 ? PLAIN : SIGNED; // a refusal is remembered for 12 hours
-  var ch = new BroadcastChannel('xmasYt'), want = true, on = true, vol = 25, p = null, ready = false, born = 0, okAt = 0, playAt = 0, fails = 0, again = 0, level = 0, sent = -1, paused = false, asked = 0, last = Date.now(), first = 0;
+  var ch = new BroadcastChannel('xmasYt'), want = true, on = true, vol = 25, p = null, ready = false, born = 0, okAt = 0, playAt = 0, fails = 0, again = 0, level = 0, sent = -1, paused = false, asked = 0, last = Date.now(), errs = 0, at = 0;
   function drop() { ready = false; sent = -1; if (p) try { p.destroy(); } catch (e) {} p = null; $('box').innerHTML = ''; }
   function failed(refused) { // no error screen: the player goes away and comes back by itself
     drop();
     if (refused && host === SIGNED) { host = PLAIN; try { localStorage.setItem('xmasYtPlain', Date.now()); } catch (e) {} again = 0; return; }
     fails++; again = Date.now() + Math.min(60, 5 * fails) * 1000;
   }
+  function count() { try { return (p.getPlaylist() || []).length; } catch (e) { return 0; } }
+  function where() { try { return Math.max(0, p.getPlaylistIndex()); } catch (e) { return 0; } }
   function make() {
     if (!window.YT || !YT.Player) {
       if (!$('api')) { var s = document.createElement('script'); s.id = 'api'; s.src = 'https://www.youtube.com/iframe_api'; s.onerror = function () { s.remove(); fails++; again = Date.now() + 10000; }; document.head.appendChild(s); }
       return;
     }
     var d = document.createElement('div'); $('box').innerHTML = ''; $('box').appendChild(d); born = okAt = Date.now(); playAt = 0; asked = 0; sent = -1; level = 0;
-    var me = p = new YT.Player(d, {host: host, width: '100%', height: '100%', videoId: VIDEO, playerVars: {playsinline: 1, rel: 0, fs: 0, origin: location.origin}, events: {
+    var me = p = new YT.Player(d, {host: host, width: '100%', height: '100%', playerVars: {listType: 'playlist', list: LIST, index: at, loop: 1, autoplay: 1, playsinline: 1, rel: 0, fs: 0, origin: location.origin}, events: {
       onReady: function () { if (p !== me) return; ready = true; p.setVolume(0); },
-      onError: function () { if (p === me) failed(true); }
+      onError: function () { // one song that may not be played here: on to the next; three in a row: the player itself is refused
+        if (p !== me) return; if (++errs > 3) { errs = 0; return failed(true); }
+        var n = count(), i = where(); at = n ? (i + 1) % n : 0; try { p.playVideoAt(at); } catch (e) { failed(false); }
+      }
     }});
   }
   function tick() {
@@ -41,9 +47,9 @@ body.ask #go{display:block}
     if (on && !p && now >= again) make();
     if (ready) {
       try { st = p.getPlayerState(); } catch (e) {}
-      if (on) {
-        if (paused) { paused = false; okAt = asked = now; try { p.seekTo(p.getDuration(), true); p.playVideo(); } catch (e) {} } // live: back to now
-        if (st === 1) { okAt = now; fails = 0; if (!playAt) playAt = now; }
+      if (on && want) {
+        if (paused) { paused = false; okAt = asked = now; try { p.playVideo(); } catch (e) {} }
+        if (st === 1) { if (okAt && now - playAt > 9000) errs = 0; okAt = now; fails = 0; at = where(); if (!playAt) playAt = now; }
         else if (now - asked > 4000) { asked = now; try { p.playVideo(); } catch (e) {} } // paused, or the browser waited for a click
         if ((st === 0 && now - okAt > 10000) || (st === 3 && now - okAt > 20000)) failed(false); // ended (also shown for a moment while connecting), or stuck
       }
@@ -52,12 +58,13 @@ body.ask #go{display:block}
       var goal = on && want && st === 1 && (host === PLAIN || now - playAt > 5000) ? vol : 0; // a refused signed-in player stops within seconds: not heard until then
       level += Math.max(-70 * dt, Math.min(35 * dt, goal - level)); var v = Math.round(level);
       if (v !== sent) { sent = v; p.setVolume(v); if (v) p.unMute(); }
-      if (!on && !v && !paused) { paused = true; p.pauseVideo(); }
+      if (!(on && want) && !v && !paused && playAt) { paused = true; p.pauseVideo(); }
     }
-    var ask = on && !playAt && ready && now - born > 5000, bad = on && (fails > 1 || (p && st !== 1 && now - okAt > 12000));
+    if (!want) okAt = now;
+    var ask = on && want && !playAt && ready && now - born > 5000, bad = on && want && (fails > 1 || (p && st !== 1 && now - okAt > 12000));
     document.body.classList.toggle('ask', ask);
-    $('st').textContent = !on ? '음악 꺼짐' : ask ? '브라우저가 클릭을 기다리고 있어요' : bad ? '음악이 멈췄어요. 다시 연결 중…' : st === 1 ? (want ? '음악이 나오고 있어요' : '지금은 다른 소리가 나와서 조용히 기다리는 중') : '연결 중…';
-    ch.postMessage({from: 'player', ok: st === 1, ask: ask, bad: bad, vol: sent, host: host === SIGNED ? 'signed' : 'plain'});
+    $('st').textContent = !on ? '음악 꺼짐' : !want ? '지금은 다른 화면이라 멈춰 있어요. 룰렛으로 돌아가면 이어져요' : ask ? '브라우저가 클릭을 기다리고 있어요' : bad ? '음악이 멈췄어요. 다시 연결 중…' : st === 1 ? '음악이 나오고 있어요' : '연결 중…';
+    ch.postMessage({from: 'player', v: 2, song: at, st: st, ok: st === 1, ask: ask, bad: bad, vol: sent, host: host === SIGNED ? 'signed' : 'plain'});
   }
   ch.onmessage = function (e) { // these also drive the clock, because browsers slow down timers in a window that is covered
     var d = e.data; if (d.from !== 'host') return;

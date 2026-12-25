@@ -1,6 +1,6 @@
 /* Background music from YouTube on the roulette page and the pages opened on top of it, wherever the site has no music of its own (user, 12/25).
    The player itself is in a small window (bgm.html), so nothing but the on/off button at the top right is seen here. This file opens that window and tells it when to
-   sound: silent during the opening, 랜덤게임, a running pinball draw and 영상 (music.js: xmasMusic.free()). The button at the top right (user, 12/25) or key M opens the window, then turns the music on and off.
+   sound: see free() below. The button at the top right (user, 12/25) or key M opens the window, then turns the music on and off.
    Every load of the page starts with the music off, even if its window is still open (user, 12/25).
    Not on phones and not on admin.html. */
 (function () {
@@ -36,11 +36,17 @@
   document.addEventListener('load', function (e) { // the pages on top (game.js): M works there too
     if (e.target.tagName === 'IFRAME') try { e.target.contentWindow.addEventListener('keydown', key); } catch (x) {}
   }, true);
-  ch.onmessage = function (e) { if (e.data.from === 'player') { seen = Date.now(); info = e.data; blocked = false; opened = 0; set2(true); } };
+  ch.onmessage = function (e) { if (e.data.from === 'player' && e.data.v !== 2) ch.postMessage({from: 'host', close: true}); /* a window left open from before the playlist */ else if (e.data.from === 'player') { seen = Date.now(); info = e.data; blocked = false; opened = 0; set2(true); } };
   function set2(v) { try { if (v) sessionStorage.setItem('xmasYtOpen', 1); else sessionStorage.removeItem('xmasYtOpen'); } catch (e) {} }
   function was() { try { return !!sessionStorage.getItem('xmasYtOpen'); } catch (e) { return false; } }
   var t0 = Date.now();
-  function free() { return !!(window.xmasMusic && window.xmasMusic.free && window.xmasMusic.free()); }
+  // only the roulette itself, 투표 and 게임 설명: never 타자 배틀, 핀볼 추첨, 영상, 랜덤게임, 퀴즈, 사진 맞추기, SHIFT or the opening (user, 12/25)
+  var PLAYS = /^\/(vote|stack)(\.html)?$/;
+  function free() {
+    if (!(window.xmasMusic && window.xmasMusic.free && window.xmasMusic.free())) return false;
+    var sh = document.getElementById('sh'), f = document.querySelector('#xgOv iframe'); if (sh && !sh.hidden) return false;
+    try { return !f || PLAYS.test(new URL(f.src, location.href).pathname); } catch (e) { return false; }
+  }
   function tick() {
     var f = free(), a = alive(), wait = Date.now() - Math.max(opened, t0) < 8000, lost = !a && !wait && was() && on;
     ch.postMessage({from: 'host', on: on, want: f, vol: vol, hidden: document.hidden});
