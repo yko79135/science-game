@@ -60,7 +60,7 @@
         if (paused) { paused = false; okAt = now; asked = now; try { p.seekTo(p.getDuration(), true); p.playVideo(); } catch (e) {} } // live: back to now
         if (st === 1) { okAt = now; fails = 0; if (!playAt) playAt = now; }
         else if (want && now - asked > 4000) { asked = now; try { p.playVideo(); } catch (e) {} } // paused, or the browser waited for a click
-        if (st === 0 || (st === 3 && now - okAt > 20000)) failed(false); // ended, or stuck
+        if ((st === 0 && now - okAt > 10000) || (st === 3 && now - okAt > 20000)) failed(false); // ended (also shown for a moment while connecting), or stuck
       } else if (!paused) { paused = true; }
     } else if (p && now - born > 25000) failed(false);
     if (p && ready) {
