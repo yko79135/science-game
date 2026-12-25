@@ -175,10 +175,20 @@
     shutter: function (n) { noise(n, 0.04, 0.6, 'highpass', 3000); noise(n + 0.07, 0.05, 0.5, 'highpass', 2500); },
     boing: function (n) { tone('sine', 180, 520, n, 0.35, 0.22); tone('triangle', 260, 700, n + 0.05, 0.3, 0.08); },
     slip: function (n) { tone('sine', 900, 200, n, 0.3, 0.1); noise(n + 0.32, 0.2, 0.55, 'lowpass', 900, 200); },
-    tada: function (n) { // 짜라란~, short and light, over the song
-      [[0, 523.25], [0.1, 659.25]].forEach(function (x) { tone('triangle', x[1], 0, n + x[0], 0.16, 0.16); tone('sawtooth', x[1], 0, n + x[0], 0.12, 0.03); });
-      [783.99, 1046.5, 1318.5].forEach(function (f) { tone('triangle', f, 0, n + 0.2, 0.7, 0.11); tone('sawtooth', f, 0, n + 0.2, 0.45, 0.025); }); noise(n + 0.2, 0.5, 0.06, 'highpass', 7000);
+    // 짜라란~ of the star: the song steps back (music.js reads __xmasDuck), a swell while the star spins up, 짜-라 in the air, 란~ on the landing
+    duck: function () { window.__xmasDuck = performance.now() + 3300; },
+    swell: function (n) {
+      noise(n, 0.04, 0.05, 'bandpass', 900); tone('sine', 220, 1250, n, 0.72, 0.1); tone('triangle', 330, 1870, n + 0.05, 0.66, 0.05);
+      for (var i = 0; i < 14; i++) noise(n + i * 0.05, 0.05, 0.05 + i * 0.018, 'bandpass', 700 + i * 60); // drum roll, louder and louder
     },
+    tada: function (n) {
+      [[0, [523.25, 659.25]], [0.14, [659.25, 783.99]]].forEach(function (x) { x[1].forEach(function (f) { tone('sawtooth', f, 0, n + x[0], 0.15, 0.07); tone('triangle', f, 0, n + x[0], 0.17, 0.2); }); });
+      var z = n + 0.28; // the landing
+      [261.63, 392, 523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (f, i) { tone('sawtooth', f, 0, z, 1.5, 0.055); tone('sawtooth', f * 1.004, 0, z, 1.3, 0.035); tone('triangle', f, 0, z, 1.9, i > 4 ? 0.09 : 0.13); });
+      tone('sine', 130, 45, z, 0.7, 0.6); noise(z, 0.35, 0.35, 'lowpass', 1500, 200); noise(z, 1.8, 0.22, 'highpass', 5500); // thump and cymbal
+      [1046.5, 1318.5, 1568, 2093, 2637, 3136].forEach(function (f, i) { tone('triangle', f, 0, z + 0.25 + i * 0.075, 0.6, 0.07); });
+    },
+    applause: function (n) { for (var i = 0; i < 34; i++) noise(n + i * 0.055 + Math.random() * 0.05, 0.05, 0.16 * (1 - i / 44), 'bandpass', 1100 + Math.random() * 1300); },
     bells: function (n) { for (var i = 0; i < 5; i++) noise(n + i * 0.06, 0.08, 0.1, 'highpass', 7000); }
   };
   /* ---------- fireworks: the 3 intro ones carry the faces; then ambient ones every 2.6 s ---------- */
@@ -364,7 +374,7 @@
       var bu = u * 0.88, cw = a.walk ? Math.cos(ph) : 0;
       xmasBody.figure(cx, bu, own || {red: 'red', green: 'green', sheep: 'cream', sweater: 'blue', deer: 'brown', gold: 'gold'}[a.cost] || 'red', {
         hip: 0.595 - Math.abs(sw) * 0.045, feet: [[-0.08 + sw * 0.21, -Math.max(0, cw) * 0.09], [0.1 - sw * 0.21, -Math.max(0, -cw) * 0.09]], // legs nearly straight: people walk upright
-        back: a.tada ? [-0.5, -0.66] : a.armsFwd ? [0.3, -0.12] : [-0.24 - sw * 0.2, 0.13 - Math.abs(sw) * 0.03], hand: a.tada ? [0.47, -0.78] : a.armUp ? [0.44 + Math.sin(ph * 2) * 0.03, -0.8] : a.armsFwd ? a.carry ? [0.5, -0.16] : [0.58, -0.5] : [0.26 + sw * 0.2, 0.13 - Math.abs(sw) * 0.03],
+        back: a.tada ? [-0.5, -0.66] : a.clap != null ? [0.36 - a.clap * 0.1, -0.36] : a.armsFwd ? [0.3, -0.12] : [-0.24 - sw * 0.2, 0.13 - Math.abs(sw) * 0.03], hand: a.tada ? [0.47, -0.78] : a.clap != null ? [0.4 + a.clap * 0.1, -0.42 - a.clap * 0.1] : a.armUp ? [0.44 + Math.sin(ph * 2) * 0.03, -0.8] : a.armsFwd ? a.carry ? [0.5, -0.16] : [0.58, -0.5] : [0.26 + sw * 0.2, 0.13 - Math.abs(sw) * 0.03],
         held: a.carry === 'gift' ? function () { cx.fillStyle = '#8f1322'; cx.fillRect(bu * 0.26, -bu * 0.46, bu * 0.48, bu * 0.42); cx.fillStyle = '#d7263d'; cx.fillRect(bu * 0.28, -bu * 0.44, bu * 0.44, bu * 0.38); cx.fillStyle = '#f2c94c'; cx.fillRect(bu * 0.46, -bu * 0.44, bu * 0.08, bu * 0.38); cx.fillRect(bu * 0.28, -bu * 0.3, bu * 0.44, bu * 0.08); } : null
       });
       neck = -bu * (1.09 - Math.abs(sw) * 0.045);
@@ -418,6 +428,7 @@
 
   /* skits: each runs for SK ms, alternating direction; everything comes from tau = ms into the skit */
   var SK = 8600, SKITS = 15, ORDER = [12, 0, 6, 1, 9, 12, 2, 7, 3, 10, 12, 4, 8, 5, 11], STAR = '오민진'; // 12 = 짜라란~, only for this person (user, 12/25); first one 5 s in, then every 43 s
+  var TADA = {jump: 800, land: 1450, down: 4000, end: 4400, big: 0.55}; // ms after the star has stopped: jump off, landing, pose over, walks on; big = how much bigger in the pose
   function skitAt(t, back) { if (t < T_WALK) return null; var k = Math.floor((t - T_WALK) / SK) - (back || 0); if (k < 0) return null; return {k: k, tau: t - T_WALK - k * SK, type: ORDER[k % SKITS] === 12 && !(names && names.indexOf(STAR) >= 0) ? 6 : ORDER[k % SKITS], dir: k % 2 ? -1 : 1}; }
   function fid(k, j) { return (k * 5 + j * 9 + 3) % N; }
   var AGE = {}; // 20대 / 30대 / 40대, so the sled is always pulled by someone younger than the rider
@@ -524,14 +535,21 @@
       for (var tr2 = 0; tr2 < 2; tr2++) fx.push(['trail', X(pk - tr2 * U * 1.05), yg, d]);
       if (spin) for (var sI = 0; sI < 6; sI++) { var sa2 = ds / 140 + sI * 1.047; fx.push(['star', X(pk - U * 0.5) + Math.cos(sa2) * U * 1.2, yg - U * 1.0 + Math.sin(sa2) * U * 0.35]); }
       ev.push([base + ts2, 'sparkle']);
-    } else if (s.type === 12) { // 짜라란~: one person stops, spins, throws both arms up in a golden glow and walks on; two friends behind wait for it
-      var who = names.indexOf(STAR), tz = (W / 2 + m) / v, dz = tau - tz, stop = dz > 0 && dz < 2500, pz = v * Math.min(tau, tz) + v * Math.max(0, dz - 2500), pose = dz > 520 && dz < 2350, spinQ = clamp(dz / 520, 0, 1), tq = (dz - 520) / 1830;
-      if (pose) fx.push(['glow', X(pz), yg, tq, dz]);
-      var turn = stop && spinQ < 1 ? Math.cos(spinQ * 4 * Math.PI) : 1; if (Math.abs(turn) < 0.12) turn = 0.12;
-      act.push(walkA(pz, who, 'red', {walk: !stop, tada: pose, scaleX: turn, hop: stop && spinQ < 1 ? Math.sin(spinQ * Math.PI) * U * 0.4 : pose ? Math.abs(Math.sin((dz - 520) / 190)) * U * 0.06 : 0, headRot: pose ? Math.sin((dz - 520) / 260) * 0.07 : 0}));
-      for (var bz = 0, nz = 0; nz < 2; bz++) { var fz = fid(k, bz); if (fz === who) continue; nz++; act.push(walkA(pz - U * (0.5 + nz * 1.15), fz, nz > 1 ? 'sheep' : 'sweater', {walk: !stop})); }
-      if (pose) fx.push(['word', '짜라란~', X(pz), yg - U * 2.62, tq]);
-      ev.push([base + tz + 330, 'tada']);
+    } else if (s.type === 12) { // 짜라란~: the star stops, everything goes dark but one beam of light, a spinning jump, and a landing in golden rays, much bigger than life. Two friends behind watch and clap
+      var who = names.indexOf(STAR), tz = (W / 2 + m) / v, dz = tau - tz, stop = dz > 0 && dz < TADA.end, pz = v * Math.min(tau, tz) + v * Math.max(0, dz - TADA.end), land = dz - TADA.land, pose = land > 0 && dz < TADA.down;
+      var air = clamp((dz - TADA.jump) / (TADA.land - TADA.jump), 0, 1), flying = air > 0 && air < 1, back1 = clamp((dz - TADA.down) / (TADA.end - TADA.down), 0, 1);
+      var grow = TADA.big * (1 - back1 * back1 * (3 - 2 * back1)) * (land > 0 ? 1 + 0.1 * Math.exp(-land / 130) : air * air), dip = dz > TADA.jump - 260 && dz < TADA.jump ? Math.sin((dz - TADA.jump + 260) / 260 * Math.PI) * 0.1 : land > 0 && land < 220 ? Math.sin(land / 220 * Math.PI) * 0.09 : 0;
+      var turn = flying ? Math.cos(air * 6 * Math.PI) : 1; if (Math.abs(turn) < 0.4) turn = turn < 0 ? -0.4 : 0.4;
+      if (stop) fx.push(['stage', X(pz), yg, dz]);
+      for (var bz = 0, nz = 0; nz < 2; bz++) {
+        var fz = fid(k, bz); if (fz === who) continue; nz++;
+        act.push(walkA(pz - U * (0.75 + nz * 1.15), fz, nz > 1 ? 'sheep' : 'sweater', {walk: !stop, clap: land > 350 && stop ? Math.abs(Math.sin(land / 95 + nz)) : null, headRot: stop && air > 0 ? -d * 0.13 : 0,
+          hop: land > 0 && land < 320 ? Math.sin(land / 320 * Math.PI) * U * 0.3 : land > 350 && stop ? Math.abs(Math.sin(land / 190 + nz)) * U * 0.07 : 0}));
+      }
+      act.push(walkA(pz, who, 'red', {walk: !stop, tada: pose || air > 0.8 && land < 0, scaleX: turn, zoom: stop ? [1 + grow, dip] : null, hop: flying ? Math.sin(air * Math.PI) * U * 0.55 : 0, headRot: pose ? Math.sin(land / 300) * 0.05 : 0}));
+      if (stop) fx.push(['cheer', X(pz), yg, dz, d, k]);
+      ev.push([base + tz - 150, 'duck'], [base + tz + TADA.jump - 120, 'swell'], [base + tz + TADA.land - 280, 'tada'], [base + tz + TADA.land + 500, 'applause']);
+      if (land > 0 && land < 320) flashA = Math.max(flashA, 0.7 * (1 - land / 320));
     } else { // conga line
       var pc = v * 0.9 * tau;
       ['gold', 'red', 'green', 'sheep'].forEach(function (c, j) {
@@ -541,18 +559,52 @@
     act.sort(function (a, b) { return (a.x - b.x) * d; });
     return {act: act, fx: fx, ev: ev, yg: yg};
   }
+  /* 짜라란~, behind the star: the scene goes dark, a beam from above, then rays up the whole sky, a halo and a ring over the snow */
+  function drawStage(x, yg, dz) {
+    var land = dz - TADA.land, off = clamp((TADA.end - dz) / (TADA.end - TADA.down), 0, 1), dark = clamp(dz / 350, 0, 1) * off, y = yg - U * 1.75, i, g;
+    cx.save(); cx.fillStyle = 'rgba(3,6,26,' + (land < 0 ? 0.68 : 0.5) * dark + ')'; cx.fillRect(0, 0, W, H);
+    cx.globalCompositeOperation = 'lighter';
+    var beam = clamp((dz - 180) / 200, 0, 1) * (land < 0 ? 1 : clamp(1 - land / 300, 0, 1));
+    if (beam) {
+      g = cx.createLinearGradient(0, 0, 0, yg); g.addColorStop(0, 'rgba(255,246,205,.12)'); g.addColorStop(1, 'rgba(255,240,180,.5)'); cx.globalAlpha = beam; cx.fillStyle = g;
+      cx.beginPath(); cx.moveTo(x - U * 0.25, 0); cx.lineTo(x + U * 0.25, 0); cx.lineTo(x + U * 0.95, yg); cx.ellipse(x, yg, U * 0.95, U * 0.17, 0, 0, Math.PI); cx.fill();
+    }
+    if (land > 0) {
+      var open = 1 - Math.pow(1 - clamp(land / 380, 0, 1), 3), R = H * 0.95 * open; cx.globalAlpha = off;
+      g = cx.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, 'rgba(255,232,150,.85)'); g.addColorStop(0.35, 'rgba(255,205,85,.52)'); g.addColorStop(1, 'rgba(255,180,50,0)'); cx.fillStyle = g; cx.beginPath();
+      for (i = 0; i < 18; i++) { var a = i / 18 * 6.2832 + land / 2600, w = i % 2 ? 0.05 : 0.1, r = R * (i % 2 ? 0.75 : 1); cx.moveTo(x, y); cx.lineTo(x + Math.cos(a - w) * r, y + Math.sin(a - w) * r); cx.lineTo(x + Math.cos(a + w) * r, y + Math.sin(a + w) * r); cx.closePath(); }
+      cx.fill();
+      var R1 = U * 2.7 * open * (1 + 0.04 * Math.sin(land / 160)); g = cx.createRadialGradient(x, y, 0, x, y, R1); g.addColorStop(0, 'rgba(255,248,215,1)'); g.addColorStop(0.45, 'rgba(255,215,110,.6)'); g.addColorStop(1, 'rgba(255,190,60,0)'); cx.fillStyle = g; cx.fillRect(x - R1, y - R1, R1 * 2, R1 * 2);
+      var q = land / 750; if (q < 1) { cx.globalAlpha = 1 - q; cx.strokeStyle = '#fff0b8'; cx.lineWidth = U * 0.16 * (1 - q) + 1; cx.beginPath(); cx.ellipse(x, yg, U * (0.6 + 4.6 * q), U * (0.12 + 0.75 * q), 0, 0, 7); cx.stroke(); }
+    }
+    cx.restore();
+  }
+  /* in front of the star: 짜 · 라 · 란~ one after the other beside it, twinkles, snow thrown up by the landing, confetti */
+  function drawCheer(x, yg, dz, d, k) {
+    var land = dz - TADA.land, off = clamp((TADA.end - dz) / (TADA.end - TADA.down), 0, 1), i, e, q;
+    cx.save();
+    if (land > 0) {
+      for (i = 0; i < 24; i++) { q = land / (500 + 350 * hash(i, 71)); if (q >= 1) continue; var sx = (i % 2 ? 1 : -1) * U * (0.4 + 2.4 * hash(i, 72)) * q; cx.globalAlpha = 1 - q; cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(x + sx, yg - U * (0.4 + 1.1 * hash(i, 73)) * 4 * q * (1 - q), U * (0.05 + 0.08 * hash(i, 74)), 0, 7); cx.fill(); }
+      for (i = 0; i < 110; i++) { // shot up from both sides of the star, then floating down
+        var tt = (land - 160 * hash(i, 75)) / 1000; if (tt < 0) continue; q = tt / 2.9; if (q >= 1) continue;
+        var s = i % 2 ? 1 : -1, up = 1 - Math.exp(-3.2 * tt), cxx = x + s * (U * 0.7 + W * 0.2 * hash(i, 76 + k % 7) * up) + Math.sin(tt * 4 + i) * U * 0.12, cy = yg - U * 0.4 - H * (0.2 + 0.55 * hash(i, 77)) * up + H * 0.075 * tt * tt;
+        cx.save(); cx.globalAlpha = clamp((1 - q) * 3, 0, 1) * off; cx.translate(cxx, cy); cx.rotate(tt * 5 * (hash(i, 78) - 0.5) + i); cx.scale(1, Math.cos(tt * 9 + i)); cx.fillStyle = ['#ffd23f', '#ff3b4e', '#fff3c4', '#3ddc84', '#ffc21a', '#4fc3ff'][i % 6]; cx.fillRect(-U * 0.09, -U * 0.055, U * 0.18, U * 0.11); cx.restore();
+      }
+      cx.fillStyle = '#fffbe0'; cx.globalAlpha = off;
+      for (i = 0; i < 14; i++) { var tw = (land / 800 + hash(i, 61)) % 1, ta = 3.6 + i / 13 * 2.2 + hash(i, 62) * 0.2, tr = U * (1.7 + 1.1 * hash(i, 63)), ts = U * 0.4 * Math.sin(tw * Math.PI) * clamp(land / 250, 0, 1); cx.beginPath(); for (e = 0; e < 8; e++) { var er = e % 2 ? ts * 0.16 : ts; cx.lineTo(x + Math.cos(ta) * tr + Math.cos(e * Math.PI / 4) * er, yg - U * 1.7 + Math.sin(ta) * tr * 0.85 + Math.sin(e * Math.PI / 4) * er); } cx.fill(); }
+    }
+    var f = Math.min(U * 1.25, W * 0.085), x0 = x + (d > 0 ? U * 1.35 + f * 0.5 : -U * 1.35 - f * 3.5); // reads left to right on whichever side is free (the friends stand behind)
+    ['짜', '라', '란~'].forEach(function (c, j) {
+      var tj = land + (2 - j) * 140; if (tj < 0) return; var z = easeOutBack(clamp(tj / 220, 0, 1)) * (j === 2 ? 1.18 : 1);
+      cx.save(); cx.globalAlpha = off; cx.translate(x0 + f * ((j === 2 ? 2.52 : j * 0.98)), yg - U * 1.55 - j * f * 0.16 + Math.sin(tj / 170 + j) * U * 0.05); cx.rotate(-0.1 + j * 0.03); cx.scale(z, z);
+      cx.font = '900 ' + f + 'px "Malgun Gothic",system-ui,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round'; cx.lineWidth = f * 0.3; cx.strokeStyle = '#7a1226'; cx.strokeText(c, 0, 0); cx.lineWidth = f * 0.08; cx.strokeStyle = '#fff6cf'; cx.strokeText(c, 0, 0); cx.fillStyle = '#ffcf3f'; cx.fillText(c, 0, 0); cx.restore();
+    });
+    cx.restore();
+  }
   function drawSkit(t, back) {
     var s = skit(t, back); if (!s) return;
     s.fx.forEach(function (f) {
-      if (f[0] === 'glow') { // golden light, turning rays and twinkles behind one person
-        var ga = clamp(f[3] / 0.12, 0, 1) * clamp((1 - f[3]) / 0.15, 0, 1), gy = f[2] - U * 1.1, R0 = U * 1.95 * (0.5 + 0.5 * easeOutBack(clamp(f[3] / 0.16, 0, 1)));
-        cx.save(); cx.translate(f[1], gy); cx.globalAlpha = ga; cx.globalCompositeOperation = 'lighter';
-        var gg = cx.createRadialGradient(0, 0, 0, 0, 0, R0); gg.addColorStop(0, 'rgba(255,240,180,.95)'); gg.addColorStop(0.45, 'rgba(255,205,90,.5)'); gg.addColorStop(1, 'rgba(255,180,50,0)'); cx.fillStyle = gg; cx.fillRect(-R0, -R0, R0 * 2, R0 * 2);
-        for (var gi = 0; gi < 12; gi++) { var an = gi / 12 * 6.2832 + f[4] / 1500; cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(Math.cos(an - 0.12) * R0, Math.sin(an - 0.12) * R0); cx.lineTo(Math.cos(an + 0.12) * R0, Math.sin(an + 0.12) * R0); cx.fill(); }
-        cx.globalCompositeOperation = 'source-over'; cx.fillStyle = '#fffbe0';
-        for (gi = 0; gi < 9; gi++) { var tw = (f[4] / 700 + hash(gi, 61)) % 1, ta = gi / 9 * 6.283 + hash(gi, 62), tr = U * (1.15 + 0.6 * hash(gi, 63)), ts = U * 0.24 * Math.sin(tw * Math.PI); cx.beginPath(); for (var ge = 0; ge < 8; ge++) { var er = ge % 2 ? ts * 0.18 : ts; cx.lineTo(Math.cos(ta) * tr + Math.cos(ge * Math.PI / 4) * er, Math.sin(ta) * tr * 0.85 + Math.sin(ge * Math.PI / 4) * er); } cx.fill(); }
-        cx.restore();
-      }
+      if (f[0] === 'stage') drawStage(f[1], f[2], f[3]);
       if (f[0] === 'sled') drawSled(f[1], f[2], f[3], f[4], s.yg);
       if (f[0] === 'ice') { cx.save(); cx.globalAlpha = f[3]; cx.fillStyle = 'rgba(190,235,255,.85)'; cx.beginPath(); cx.ellipse(f[1], f[2], U * 0.9, U * 0.13, 0, 0, 7); cx.fill(); cx.fillStyle = 'rgba(255,255,255,.9)'; cx.fillRect(f[1] - U * 0.4, f[2] - U * 0.04, U * 0.3, U * 0.03); cx.restore(); }
       if (f[0] === 'trail') { var gr = cx.createLinearGradient(f[1] - f[3] * U * 2.5, 0, f[1], 0); gr.addColorStop(0, 'rgba(220,245,255,0)'); gr.addColorStop(1, 'rgba(220,245,255,.8)'); cx.strokeStyle = gr; cx.lineWidth = U * 0.04; cx.beginPath(); cx.moveTo(f[1] - f[3] * U * 2.5, f[2] + U * 0.02); cx.lineTo(f[1], f[2] + U * 0.02); cx.stroke(); }
@@ -560,12 +612,13 @@
       if (f[0] === 'box') drawBox(f[1], f[2], f[3], f[4], f[5]);
     });
     s.act.forEach(function (a) {
+      if (a.zoom) { cx.save(); cx.translate(a.x, s.yg); cx.scale(a.zoom[0] * (1 + a.zoom[1] * 0.6), a.zoom[0] * (1 - a.zoom[1])); cx.translate(-a.x, -s.yg); drawChar(a, s.yg); cx.restore(); return; }
       if (!a.rot) { drawChar(a, s.yg); return; }
       cx.save(); cx.translate(a.x, s.yg - U * 0.15); cx.rotate(a.rot); cx.translate(-a.x, -(s.yg - U * 0.15)); drawChar(a, s.yg); cx.restore();
     });
     s.fx.forEach(function (f) {
       if (f[0] === 'ball') { var q = f[1], x = f[2] + (f[4] - f[2]) * q, y = f[3] + (f[5] - f[3]) * q - Math.sin(Math.PI * q) * U * 0.9; cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(x, y, U * 0.1, 0, 7); cx.fill(); }
-      if (f[0] === 'word') { var wz = easeOutBack(clamp(f[4] / 0.14, 0, 1)); cx.save(); cx.globalAlpha = clamp((1 - f[4]) / 0.15, 0, 1); cx.translate(f[2], f[3]); cx.rotate(-0.05 + Math.sin(f[4] * 14) * 0.03); cx.scale(wz, wz); cx.font = '900 ' + U * 0.62 + 'px "Malgun Gothic",system-ui,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round'; cx.lineWidth = U * 0.16; cx.strokeStyle = '#7a1226'; cx.strokeText(f[1], 0, 0); cx.fillStyle = '#ffe07a'; cx.fillText(f[1], 0, 0); cx.restore(); }
+      if (f[0] === 'cheer') drawCheer(f[1], f[2], f[3], f[4], f[5]);
       if (f[0] === 'pop') bubble(f[1], f[2], f[3], f[4], f[5]);
       if (f[0] === 'heart') { cx.save(); cx.globalAlpha = 1 - f[3]; cx.fillStyle = ['#ff4d6d', '#ffd166', '#7ee8a5'][f[4] % 3]; cx.font = (U * 0.45) + 'px sans-serif'; cx.textAlign = 'center'; cx.fillText(f[5] || (f[4] % 2 ? '♥' : '♪'), f[1], f[2]); cx.restore(); }
       if (f[0] === 'candle') { cx.fillStyle = '#fff7e0'; cx.fillRect(f[1] - U * 0.045, f[2] - U * 0.3, U * 0.09, U * 0.3); var fl = 1 + 0.15 * Math.sin(f[3] / 60) + 0.1 * Math.sin(f[3] / 23); cx.save(); cx.globalCompositeOperation = 'lighter'; var g2 = cx.createRadialGradient(f[1], f[2] - U * 0.38, 0, f[1], f[2] - U * 0.38, U * 0.45); g2.addColorStop(0, 'rgba(255,200,90,.55)'); g2.addColorStop(1, 'rgba(255,200,90,0)'); cx.fillStyle = g2; cx.fillRect(f[1] - U * 0.45, f[2] - U * 0.83, U * 0.9, U * 0.9); cx.restore(); cx.fillStyle = '#ffcf4d'; cx.beginPath(); cx.ellipse(f[1], f[2] - U * 0.38, U * 0.05, U * 0.09 * fl, 0, 0, 7); cx.fill(); cx.fillStyle = '#fff'; cx.beginPath(); cx.ellipse(f[1], f[2] - U * 0.36, U * 0.022, U * 0.04, 0, 0, 7); cx.fill(); }

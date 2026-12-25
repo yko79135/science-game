@@ -71,7 +71,8 @@
   if (sv && SONGS[sv.i]) load(cur, sv.i, sv.t); else load(cur, 0);
   cur.mix = 1;
   function level() { var v = get(localStorage, 'christmas-volume'); return 0.6 * (v === null ? 0.7 : Math.min(1, Math.max(0, Number(v) || 0))); }
-  function vol(p) { p.a.volume = Math.max(0, Math.min(1, gain * level() * Math.sin(p.mix * Math.PI / 2))); }
+  var duck = 1; // the opening asks for a quieter song during 짜라란~ (__xmasDuck = until when, intro.js)
+  function vol(p) { p.a.volume = Math.max(0, Math.min(1, duck * gain * level() * Math.sin(p.mix * Math.PI / 2))); }
   // one small mixer: fades in and out, crossfades, pauses what is silent, restarts what stopped. Timed by the clock, because browsers slow timers in a hidden tab
   var last = performance.now(), FADE = 3;
   setInterval(function () {
@@ -80,6 +81,7 @@
     gain = want ? Math.min(1, gain + dt * 0.75) : Math.max(0, gain - dt * 1.5);
     if (!cur.a.paused && cur.a.readyState > 2) cur.mix = Math.min(1, cur.mix + dt / FADE); // the old song holds until the new one really sounds
     if (cur.a.paused || cur.a.readyState > 2) old.mix = Math.max(0, Math.min(old.mix, 1 - cur.mix));
+    duck = now < (window.__xmasDuck || 0) ? Math.max(0.15, duck - dt * 4) : Math.min(1, duck + dt * 1.2);
     vol(cur); vol(old);
     if (cur.bad && now && Date.now() - cur.bad > 1500) change(nextOf(cur.i), true);
     else if (want && cur.a.paused && !blocked && !cur.bad) start(cur);
