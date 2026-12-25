@@ -96,7 +96,7 @@ const EXTRA = 'for (var k in x.faces) f[k] = x.faces[k]; } catch (e) {}';
 for (const [a, b] of [
   ['arrows.append(heart);', 'arrows.append(heart); if (window.shiftSfx) shiftSfx.go(i, n, step * .9);'],
   ['else heart.remove();', 'else { heart.remove(); if (window.shiftSfx) shiftSfx.hit(i, n, svg, B[0], B[1], fr); }'],
-  [EXTRA, EXTRA + ' try { var y = (await window.xmasFaceSwap(p)).faces; for (var q in y) if (f[q]) f[q] = y[q]; } catch (e) {}'],
+  [EXTRA, EXTRA + ' for (var w = 1; !window.xmasFaceSwap; w++) { await new Promise(function (r) { setTimeout(r, 100); }); if (w % 50 === 0) { var s = document.createElement("script"); s.src = "/face-swap.js"; document.head.append(s); } } f = (await window.xmasFaceSwap(p)).faces; // only the newest photos, never the old ones (user, 12/25)'],
 ]) {
   if (sh.split(a).length !== 2) throw Error('shift.js changed, cannot add: ' + a);
   sh = sh.replace(a, () => b);

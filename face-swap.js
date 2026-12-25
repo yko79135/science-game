@@ -17,8 +17,9 @@
     return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: new Uint8Array(got[1], 0, 12)}, key, new Uint8Array(got[1], 12))));
   }
   var done = {};
-  window.xmasFaceSwap = function (p) { // never fails: without the new photos the old ones stay
-    if (!done[p]) done[p] = load(p).catch(function () { delete done[p]; return {faces: {}, cut: {}}; });
+  window.xmasFaceSwap = function (p) { // the old photos must never show again (user, 12/25): a failed download is tried until it works, and the pages wait. Only a wrong password gives nothing
+    function go(n) { return load(p).catch(function (e) { if (e && e.name === 'OperationError') { delete done[p]; return {faces: {}, cut: {}}; } return new Promise(function (r) { setTimeout(r, Math.min(5000, 500 * n)); }).then(function () { return go(n + 1); }); }); }
+    if (!done[p]) done[p] = go(1);
     return done[p];
   };
   // photos turned to one side (-1 = the person looks to the left of the picture): on a body that faces the other way they are mirrored. xmasFaceTurn(picture, name) once per finished face picture, then xmasFaceSide(picture, 1 or -1)
@@ -51,13 +52,15 @@
   async function fetchSwap() {
     var p = null; try { p = localStorage.getItem('xmasPw'); } catch (e) {}
     if (swap || !p) return;
-    var got = (await window.xmasFaceSwap(p)).faces; if (swap || !Object.keys(got).length) return;
-    swap = got; if (!Object.keys(faces).length) return;
+    var got = (await window.xmasFaceSwap(p)).faces, old = window.xmasFacesBefore; if (swap) return;
+    if (Object.keys(got).length) swap = got; if (!Object.keys(old).length) return;
     var msg = document.getElementById('packMsg'), t = msg.textContent;
-    set(merged(faces)); msg.textContent = t;
+    set(merged(old)); msg.textContent = t;
     document.getElementById('names').dispatchEvent(new Event('input')); // redraws the list of people
   }
   window.xmasFacesBefore = faces; // the first photos, without the newer ones: they are the key of the elf pictures (ensureSprites in pinball.html)
-  window.setFaces = function (m) { window.xmasFacesBefore = m || {}; set(swap ? merged(m) : m); fetchSwap(); };
+  window.setFaces = function (m) { window.xmasFacesBefore = m || {}; set(swap ? merged(m) : locked() ? m : {}); fetchSwap(); }; // initials until the newest photos are here
+  function locked() { try { return !localStorage.getItem('xmasPw'); } catch (e) { return true; } }
+  if (!locked()) set({});
   fetchSwap();
 })();
