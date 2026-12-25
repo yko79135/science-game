@@ -75,6 +75,7 @@ body.ask #go{display:block}
     tick();
   };
   function tap() { asked = 0; tick(); }
+  addEventListener('keydown', function (e) { if (!e.repeat && /^(Enter| |Escape|m|M|ㅡ)$/.test(e.key)) { e.preventDefault(); ch.postMessage({from: 'key', key: e.key}); } });
   $('go').onclick = tap; addEventListener('pointerdown', tap);
   setInterval(tick, 500); tick();
   window.__bgm = {drop: function () { failed(false); }, player: function () { return p; }};

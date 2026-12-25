@@ -40,7 +40,7 @@
   function silent(u) { try { return SILENT.test(new URL(u, location.href).pathname); } catch (e) { return false; } }
   function busy() { if (quiet() || silent(location.href) || ownBusy(window)) return true; var f = document.querySelectorAll('iframe'); for (var i = 0; i < f.length; i++) if (silent(f[i].src) || ownBusy(f[i].contentWindow)) return true; return false; }
   // true where the site has no music at the moment and nothing else is playing: yt-bgm.js plays there
-  function free() { if (opening || document.getElementById('xi') || !(quiet() || silent(location.href) || overlay())) return false; if (ownBusy(window)) return false; var f = document.querySelectorAll('iframe'); for (var i = 0; i < f.length; i++) if (ownBusy(f[i].contentWindow)) return false; return true; }
+  function free() { if (opening || document.querySelector('#xi:not(.xwait)') || /* the waiting screen of the opening has the playlist */ !(quiet() || silent(location.href) || overlay())) return false; if (ownBusy(window)) return false; var f = document.querySelectorAll('iframe'); for (var i = 0; i < f.length; i++) if (ownBusy(f[i].contentWindow)) return false; return true; }
   function overlay() { var f = document.querySelector('#xgOv iframe'); return !!f && silent(f.src); }
   function get(s, k) { try { return s.getItem(k); } catch (e) { return null; } }
   function set(s, k, v) { try { s.setItem(k, v); } catch (e) {} }
@@ -86,7 +86,7 @@
     if (cur.bad && now && Date.now() - cur.bad > 1500) change(nextOf(cur.i), true);
     else if (want && cur.a.paused && !blocked && !cur.bad) start(cur);
     if (!gain && !cur.a.paused) cur.a.pause();
-    if (!gain && cur.i === 0 && quiet()) change(1, true); // the opening song is only for the opening
+    if (!gain && cur.i === 0 && quiet() && !document.getElementById('xi')) change(1, true); // the opening song is only for the opening
     if (!old.a.paused && (!gain || !old.mix)) old.a.pause();
     if (old.a.paused && !old.mix && old.i !== nextOf(cur.i) && cur.a.duration - cur.a.currentTime < 30) load(old, nextOf(cur.i)); // no gap between songs
   }, 80);
@@ -98,6 +98,7 @@
   function wake() { if (!document.hidden) { blocked = false; last = performance.now(); } }
   document.addEventListener('visibilitychange', wake); addEventListener('pageshow', wake); addEventListener('focus', wake);
   // the opening has the first song, the roulette page the next one
+  addEventListener('xmasintrowait', function () { if (cur.i !== 0) change(0); }); // waiting screen: get the opening song ready, unheard
   addEventListener('xmasintrostart', function () { opening = true; if (cur.i !== 0) change(0); });
   addEventListener('xmasintroend', function () { opening = false; if (!quiet()) change(nextOf(cur.i)); }); // on the silent roulette the song just fades out
   window.xmasMusic = {

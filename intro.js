@@ -3,6 +3,8 @@
    then it keeps going until "파티 시작": faces rain down both sides, little characters with the faces walk by
    (gift exchange, high-five, sled, dance, conga…), and fireworks go off now and then. BGM: music.js (site-wide).
    Faces are shown only where the party list was unlocked (localStorage xmasPw); otherwise Christmas ornaments.
+   Three steps (user, 12/25): 1. waiting screen: only the people walking by, with the background playlist (yt-bgm.js), as long as needed; 2. 시작하기: fireworks, title and the
+   opening song; 3. 시작하기 again: the F1 video, then the roulette. Only the button, Enter and Space move on; 건너뛰기 and Esc go straight to the roulette.
    Everything is drawn as a pure function of time t (ms), so any moment can be rendered with __xmasIntro.seek(t). */
 (function () {
   'use strict';
@@ -12,7 +14,7 @@
   var T_TITLE = 3300, T_SIDE = 3700, T_WALK = 5000, T_AMB = 5600, T_SUB = 4700, T_GO = 5100;
   var root, bg, cv, cx, titleEl, smallEl, subEl, goEl, tapEl, skipEl, lockEl, letters = [];
   var sprites = null, names = null, W = 0, H = 0, U = 0, S = 0, dpr = 1;
-  var state = 'off', t0 = 0, raf = 0, seekT = null, lastSoundT = -1, flashA = 0;
+  var state = 'off', t0 = 0, w0 = 0, hinted = false, noLock = false, unlockedHere = false, lastWalkT = -1, askEl = null, raf = 0, seekT = null, lastSoundT = -1, flashA = 0;
 
   /* ---------- helpers ---------- */
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
@@ -63,7 +65,7 @@
   /* ---------- the video: 🎬 영상 in the menu (button in game.js), or right after the opening ----------
      It shows real people, so the site only holds an encrypted copy (video.enc = 12-byte iv + AES-GCM). Its key is in video-key.json,
      locked with a hash of the decrypted face list: only a browser where the faces are unlocked can play it. The menu button asks for the password; the opening just skips the video. */
-  var VIDEO_AFTER_OPENING = false; // true = it plays by itself when the opening ends (user 12-24: only from the menu button for now)
+  var VIDEO_AFTER_OPENING = true; // the last 시작하기 of the opening starts it (user, 12/25); 건너뛰기 does not
   var vidP = null, vidEl = null;
   async function faceKey(d) {
     var h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('xmas-video|' + JSON.stringify(d)));
@@ -557,7 +559,7 @@
       });
     }
     act.sort(function (a, b) { return (a.x - b.x) * d; });
-    return {act: act, fx: fx, ev: ev, yg: yg};
+    return {act: act, fx: fx, ev: ev, yg: yg, star: s.type === 12};
   }
   /* 짜라란~, behind the star: the scene goes dark, a beam from above, then rays up the whole sky, a halo and a ring over the snow */
   function drawStage(x, yg, dz) {
@@ -601,7 +603,10 @@
     });
     cx.restore();
   }
+  // the people keep walking through the waiting screen and the show: their clock starts with the waiting screen
+  function walkT(t) { return seekT != null ? t : T_WALK + performance.now() - w0; }
   function drawSkit(t, back) {
+    t = walkT(t);
     var s = skit(t, back); if (!s) return;
     s.fx.forEach(function (f) {
       if (f[0] === 'stage') drawStage(f[1], f[2], f[3]);
@@ -771,7 +776,8 @@
     '#xi .xl{display:inline-block;font-family:"XiTitle",Georgia,serif;font-weight:900;background:linear-gradient(180deg,#fff8d6 0%,#f7d77a 38%,#d49b2a 62%,#fff0b3 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 .03em 0 #6b3d0a) drop-shadow(0 .06em .12em rgba(0,0,0,.7));opacity:0;will-change:transform}' +
     '#xi .xsub{font-family:Georgia,serif;letter-spacing:.4em;color:#f3d88f;font-weight:700;opacity:0;margin-top:.5em;text-shadow:0 0 4px #000,0 0 10px #000,0 0 18px #000}' +
     '#xi .xgo{pointer-events:auto;margin-top:.8em;border:2px solid #ffe7a6;border-radius:999px;font-family:Georgia,serif;font-weight:700;cursor:pointer;color:#fff8e6;letter-spacing:.06em;background:linear-gradient(#c8243a,#8d1426);box-shadow:0 0 0 4px rgba(255,231,166,.25),0 .4em 1.2em rgba(0,0,0,.55);opacity:0;transform:scale(0)}' +
-    '#xi .xtap{position:absolute;left:0;right:0;top:44%;text-align:center;font-family:Georgia,serif;font-weight:700;color:#fff4d1;text-shadow:0 0 16px rgba(255,210,120,.9),0 2px 6px #000;animation:xiPulse 1.4s ease-in-out infinite}' +
+    '#xi .xtap{position:absolute;left:0;right:0;top:30%;text-align:center;pointer-events:none;font-family:Georgia,serif;font-weight:700;color:#fff4d1;text-shadow:0 0 16px rgba(255,210,120,.9),0 2px 6px #000}#xi .xsoon{font-size:2em}#xi .xhint{margin-top:.6em;font-size:.8em;animation:xiPulse 1.4s ease-in-out infinite}' +
+    '#xi .xask{position:absolute;inset:0;z-index:4;display:flex;flex-wrap:wrap;gap:12px;align-content:center;justify-content:center;background:#000b;color:#fff;font:600 24px system-ui}#xi .xask div{flex-basis:100%;text-align:center}#xi .xask input,#xi .xask button{width:auto;margin:0;padding:12px 20px;font:700 20px system-ui;border-radius:10px;border:0;background:#fff;color:#222}#xi .xask button{background:#e8c47c;cursor:pointer}#xi .xask button.no{background:#fff3;color:#fff}' +
     '#xi .xskip{position:absolute;right:14px;top:12px;z-index:3;border:1px solid #ffffff55;background:#00000050;color:#fff;border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:14px}' +
     '#xi .xlock{position:absolute;left:12px;top:12px;z-index:3;font-size:13px;display:flex;gap:6px;align-items:center}' +
     '#xi .xlock input{width:130px;background:#0009;border:1px solid #fff5;color:#fff;border-radius:8px;padding:6px 8px;font:inherit}' +
@@ -787,15 +793,15 @@
     var l1 = el('span', 'xline'), l2 = el('span', 'xline'); letters = [];
     ['Christmas', 'Party'].forEach(function (w, wi) { for (var i = 0; i < w.length; i++) { var s = el('span', 'xl', w[i]); (wi ? l2 : l1).appendChild(s); letters.push(s); } });
     subEl = el('div', 'xsub', '✦ MERRY CHRISTMAS 2026 ✦');
-    goEl = el('button', 'xgo', '파티 시작 ▶');
-    goEl.onclick = function (e) { e.stopPropagation(); finish(); };
+    goEl = el('button', 'xgo', '시작하기 ▶');
+    goEl.onclick = function (e) { e.stopPropagation(); goEl.blur(); next(); };
     titleEl.append(smallEl, l1, l2, subEl, goEl);
-    tapEl = el('div', 'xtap', '✨ 화면을 터치하면 시작해요 ✨');
+    tapEl = el('div', 'xtap'); tapEl.append(el('div', 'xsoon', '🎄 곧 시작해요 🎄'), el('div', 'xhint', '화면을 한 번 누르면 음악이 나와요'));
     skipEl = el('button', 'xskip', '건너뛰기 ✕');
     skipEl.onclick = function (e) { e.stopPropagation(); finish(true); };
     root.append(bg, cv, titleEl, tapEl, skipEl);
     if (!sprites) addLock();
-    root.addEventListener('click', function () { if (state === 'wait') start(); else if (state === 'play' && now() > T_GO) finish(); });
+    root.addEventListener('click', touched); // a click beside the button only wakes the sound
     document.body.appendChild(root);
     document.addEventListener('keydown', onKey);
     window.addEventListener('resize', layout);
@@ -811,7 +817,7 @@
       var inp = el('input'); inp.type = 'password'; inp.placeholder = '비밀번호'; var ok = el('button', '', '확인');
       var go = async function () {
         if (!inp.value) return; ok.textContent = '…';
-        try { await tryFaces(inp.value); try { localStorage.setItem('xmasPw', inp.value); } catch (e) {} lockEl.remove(); }
+        try { await tryFaces(inp.value); try { localStorage.setItem('xmasPw', inp.value); } catch (e) {} lockEl.remove(); unlockedHere = true; }
         catch (e) { ok.textContent = '확인'; inp.value = ''; inp.placeholder = '비밀번호가 달라요'; }
       };
       ok.onclick = go; inp.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') go(); });
@@ -837,7 +843,7 @@
   function onKey(e) {
     if (!root) return;
     if (e.key === 'Escape') { e.preventDefault(); finish(true); }
-    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (state === 'wait') start(); else if (now() > T_GO) finish(); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) { touched(); next(); } }
   }
 
   /* ---------- render ---------- */
@@ -850,9 +856,9 @@
     cx.clearRect(0, 0, W, H);
     // the scene and the fireworks stay inside the round frame; the flying and falling faces too, so they pass behind the frame (user)
     inFrame(function () { drawSnow(t, false); drawAurora(t); drawShootingStars(t); drawFireworks(t); if (t >= 0 && framed()) { drawIntroFaces(t); drawSideRain(t); } });
-    inFrame(function () { if (!framed()) drawLights(t); if (t >= 0 && W > H) { drawSkit(t, 1); drawSkit(t); } drawSnow(t, true); });
+    inFrame(function () { if (!framed()) drawLights(t); if (W > H) { drawSkit(t, 1); drawSkit(t); } drawSnow(t, true); });
     if (framed()) cx.drawImage(PIC['sp-frame'], 0, 0, W, H);
-    if (t >= 0 && W <= H) { drawSkit(t, 1); drawSkit(t); } // phones: the oval is narrow, let people walk over its edge
+    if (W <= H) { drawSkit(t, 1); drawSkit(t); } // phones: the oval is narrow, let people walk over its edge
     if (t >= 0 && !framed()) { drawIntroFaces(t); drawSideRain(t); }
     if (flashA > 0) { cx.fillStyle = 'rgba(255,255,255,' + flashA + ')'; cx.fillRect(0, 0, W, H); flashA = 0; }
     smallEl.style.opacity = clamp((t - (T_TITLE - 300)) / 500, 0, 1);
@@ -866,19 +872,22 @@
       sp.style.filter = 'brightness(' + br.toFixed(3) + ') drop-shadow(0 .03em 0 #6b3d0a) drop-shadow(0 .06em .12em rgba(0,0,0,.7))';
     }
     subEl.style.opacity = clamp((t - T_SUB) / 600, 0, 1);
-    var gp = clamp((t - T_GO) / 500, 0, 1);
+    var gp = t < 0 ? 1 : clamp((t - T_GO) / 500, 0, 1); if (t < 0) t = T_GO + (performance.now() - w0) % 188496;
     goEl.style.opacity = gp > 0 ? 1 : 0;
     goEl.style.transform = 'scale(' + (gp < 1 ? easeOutBack(gp) : 1 + Math.sin((t - T_GO) / 300) * 0.03) + ')';
-    tapEl.style.display = t < 0 ? '' : 'none';
+    tapEl.style.display = state === 'wait' ? '' : 'none';
+    if (state === 'wait') { var yb = window.__ytBgm && __ytBgm.state(); tapEl.lastChild.style.visibility = !hinted && yb && yb.on && !yb.info.ok ? '' : 'hidden'; }
   }
   function soundsBetween(a, b) { // play the effects whose moment passed since the last frame
-    if (!ac || b < 0 || b - a > 1000) return;
-    var list = [];
+    if (!ac) return;
+    var list = [], n0 = ac.currentTime, wt = walkT(b), wa = lastWalkT; lastWalkT = wt;
+    if (wt - wa < 1000) [skit(wt), skit(wt, 1)].forEach(function (s) { // the waiting screen can last long: only the star is heard there, over the playlist
+      if (s) s.ev.forEach(function (x) { if (x[0] > wa && x[0] <= wt && (state === 'play' || s.star)) SFX[x[1]](n0, x[2] || 1); });
+    });
+    if (b < 0 || b - a > 1000) return;
     for (var i = Math.max(0, lastFw(b) - 2); i <= lastFw(b); i++) { var f = fw(i), k = i < 3 ? 1 : 0.45; list.push([f.L, 'whistle', k], [f.L + RISE, 'boom', k]); }
     for (i = 0; i < N; i++) list.push([INTRO_FW[i < 9 ? 0 : i < 18 ? 1 : 2].L + RISE + 40 + (i % 9) * 25, 'pop', 0.8]);
     list.push([T_TITLE + 300, 'sparkle', 1]);
-    [skit(b), skit(b, 1)].forEach(function (s) { if (s) list = list.concat(s.ev); });
-    var n0 = ac.currentTime;
     list.forEach(function (x) { if (x[0] > a && x[0] <= b) SFX[x[1]](n0, x[2] || 1); });
   }
 
@@ -886,11 +895,29 @@
   function loop() {
     raf = requestAnimationFrame(loop);
     var t = now();
-    if (state === 'play' && seekT == null) { soundsBetween(lastSoundT, t); lastSoundT = t; }
+    if ((state === 'play' || state === 'wait') && seekT == null) { soundsBetween(lastSoundT, t); lastSoundT = t; }
     render(t);
+  }
+  function touched() { hinted = true; if (root && !document.hidden) audio(); }
+  function next() { if (askEl) return; if (state === 'wait') start(); else if (state === 'play' && now() > T_GO) finish(); }
+  function ask() { // faces locked: the password is asked for before the show, not in the middle of it
+    askEl = el('div', 'xask'); var inp = el('input'), ok = el('button', '', '확인'), no = el('button', 'no', '얼굴과 영상 없이 시작');
+    inp.type = 'password'; inp.placeholder = '비밀번호'; askEl.append(el('div', '', '🔒 얼굴 비밀번호를 넣으면 얼굴과 영상이 나와요'), inp, ok, no);
+    function shut() { askEl.remove(); askEl = null; start(); }
+    async function go() {
+      if (!inp.value || ok.disabled) return; ok.disabled = true; ok.textContent = '…';
+      try { await tryFaces(inp.value); } catch (e) { ok.disabled = false; ok.textContent = '확인'; inp.value = ''; inp.placeholder = '비밀번호가 달라요'; inp.focus(); return; }
+      try { localStorage.setItem('xmasPw', inp.value); } catch (e) {} unlockedHere = true; if (askEl) shut();
+    }
+    askEl.addEventListener('click', function (e) { e.stopPropagation(); }); askEl.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter' && e.target === inp) go(); if (e.key === 'Escape') { askEl.remove(); askEl = null; } });
+    ok.onclick = go; no.onclick = function () { noLock = true; shut(); }; root.appendChild(askEl); inp.focus();
   }
   function start() {
     if (state !== 'wait') return;
+    var pw = null; try { pw = localStorage.getItem('xmasPw'); } catch (e) {}
+    if (!sprites && !pw && !noLock) return ask();
+    if (sprites && pw && !vidP) unlock(pw).then(prepVideo, function () {}); // the video could not be loaded before: once more, in time for the last step
+    root.classList.remove('xwait'); tell('xmasintrostart');
     state = 'play'; t0 = performance.now(); lastSoundT = -1;
     if (lockEl) lockEl.remove();
     audio();
@@ -898,9 +925,10 @@
   function tell(n) { try { window.dispatchEvent(new Event(n)); } catch (e) {} } // music.js changes the song on these
   function finish(quick) {
     if (!root || state === 'out') return;
-    state = 'out';
-    var film = VIDEO_AFTER_OPENING && vidP ? videoScreen(function () { tell('xmasintroend'); }) : null; // faces locked: no video, on to the roulette
-    if (!film) tell('xmasintroend');
+    state = 'out'; askEl = null; try { sessionStorage.setItem('xmasIntro', '1'); } catch (e) {} // seen: an ordinary return to the roulette does not show it again
+    function over() { tell('xmasintroend'); if (unlockedHere) location.reload(); } // the rest of the page reads the password when it loads
+    var film = VIDEO_AFTER_OPENING && !quick && vidP ? videoScreen(over) : null; // faces locked: no video, on to the roulette
+    if (!film) over();
     var r = root, dur = quick ? 350 : 900, T0 = performance.now(), big = Math.hypot(W, H) + 10;
     (function shrink(ts) {
       var p = clamp((ts - T0) / dur, 0, 1), e = p * p;
@@ -915,7 +943,7 @@
   async function open(autoStart) {
     if (root || vidEl) return;
     var saved = null; try { saved = localStorage.getItem('xmasPw'); } catch (e) {}
-    state = 'wait'; build(); tell('xmasintrostart');
+    state = 'wait'; w0 = performance.now(); lastSoundT = lastWalkT = -1; hinted = noLock = false; build(); root.classList.add('xwait'); tell('xmasintrowait');
     raf = requestAnimationFrame(loop);
     if (autoStart) start();
     if (saved && !sprites) { try { await tryFaces(saved); } catch (e) {} }
@@ -937,13 +965,13 @@
     var full = document.getElementById('full');
     if (!full || document.getElementById('introBtn')) return;
     var b = el('button', 'ghost', '🎬 오프닝'); b.id = 'introBtn';
-    b.onclick = function () { open(true); };
+    b.onclick = function () { b.blur(); open(false); };
     full.parentNode.insertBefore(b, full); full.parentNode.insertBefore(document.createTextNode(' '), full);
   }
   function boot() {
     addButton();
     var force = /[?&]intro\b/.test(location.search), seen = false;
-    try { seen = sessionStorage.getItem('xmasIntro') === '1'; sessionStorage.setItem('xmasIntro', '1'); } catch (e) {}
+    try { seen = sessionStorage.getItem('xmasIntro') === '1'; } catch (e) {}
     if (force || !seen) open(false);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
