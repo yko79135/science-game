@@ -59,7 +59,7 @@
   function tick() {
     var f = free(), a = alive(), wait = Date.now() - Math.max(opened, t0) < 8000, lost = !a && !wait && was() && on;
     ch.postMessage({from: 'host', on: on, want: f, vol: vol, hidden: document.hidden});
-    var bad = blocked || lost || (a && on && (info.bad || info.ask)), up = a && on && info.ok, t = bad ? '⚠️ 배경음악' : up ? '🎵 배경음악 켜짐' : on && (a || (opened && wait)) ? '⏳ 배경음악 연결 중' : '🔇 배경음악 꺼짐';
+    var bad = blocked || lost || (a && on && (info.bad || info.ask)), up = a && on && info.ok, t = bad ? '⚠️ 배경음악' : up ? '🎵 배경음악 켜짐' : on && (a || (opened && wait)) ? '⏳ 배경음악 연결 중' : on ? '▶ 화면을 누르면 배경음악 시작' : '🔇 배경음악 꺼짐';
     var w = blocked ? '음악 창이 막혔어요. 주소창 오른쪽에서 팝업을 허용해 주세요' : lost ? '음악 창이 닫혔어요. 눌러서 다시 열기' : !a ? (opened && wait ? '음악 창 여는 중…' : on ? '화면을 한 번 누르면 켜져요' : '누르면 켜져요 (M)') :
       !on ? '누르면 켜져요 (M)' : info.ask ? '음악 창에서 ▶를 한 번 눌러 주세요' : info.bad ? '음악이 멈췄어요. 다시 연결 중' : '음량';
     tab.hidden = !f; tab.classList.toggle('bad', bad); tab.classList.toggle('off', !bad && !up); tab.classList.toggle('say', blocked || !!(a && on && info.ask)); if (f) place(); bar.style.display = a && on ? '' : 'none';
