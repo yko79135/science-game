@@ -15,7 +15,7 @@ const TYPING_ON_WHEEL = false; // user 12-24: 타자 배틀 only from its menu b
 await fs.mkdir('public/art', {recursive: true}); await fs.mkdir('public/music', {recursive: true});
 const ART = ['bg-opening', 'bg-fence', 'bg-sled', 'bg-skate', 'bg-snow', 'sp-body', 'sp-frame', 'sp-sled', 'sp-pine', 'sp-lights', 'sp-fort', 'sp-gifts', 'sp-lamp', 'sp-rock', 'sp-ramp', 'sp-sabre', 'sp-sabre-gold', 'typing-1', 'typing-2', ...Array.from({length: 10}, (_, i) => 'stack-' + (i + 1))].map(n => `art/${n}.webp`);
 const MUSIC = ['music/opening.mp3', 'music/site-1.mp3', 'music/site-2.mp3', 'music/site-3.mp3', 'music/tournament-1.mp3', 'music/tournament-2.mp3'];
-for (const f of ['body.js', 'intro.js', 'music.js', 'intro-faces.json', 'intro-title.woff2', 'race.html', 'game.js', 'shift-sfx.js', 'admin.js', 'admin-store.js', 'quiz.html', 'photo.html', 'typing.html', 'stack.html', 'video.enc', 'video-key.json', 'face-swap.js', 'face-swap.enc', 'face-swap-key.json', 'pinball-win.js', ...ART, ...MUSIC]) {
+for (const f of ['body.js', 'intro.js', 'music.js', 'intro-faces.json', 'intro-title.woff2', 'race.html', 'game.js', 'shift-sfx.js', 'admin.js', 'admin-store.js', 'quiz.html', 'photo.html', 'typing.html', 'stack.html', 'yt-bgm.js', 'video.enc', 'video-key.json', 'face-swap.js', 'face-swap.enc', 'face-swap-key.json', 'pinball-win.js', ...ART, ...MUSIC]) {
   const r = await fetch(BASE + f);
   if (!r.ok) throw Error(f + ' download failed: ' + r.status);
   await fs.writeFile('public/' + f, Buffer.from(await r.arrayBuffer()));
@@ -83,7 +83,7 @@ const add = (h, src) => h.includes(src) ? h : h.includes('</body>') ? h.replace(
 for (const f of await fs.readdir('public')) {
   if (!f.endsWith('.html') || f === 'v.html' || f === 'race.html') continue;
   let h = add(await fs.readFile('public/' + f, 'utf8'), '/music.js');
-  if (f === 'index.html') h = add(add(add(add(add(h, '/face-swap.js'), '/shift-sfx.js'), '/body.js'), '/intro.js'), '/game.js');
+  if (f === 'index.html') h = add(add(add(add(add(add(h, '/face-swap.js'), '/shift-sfx.js'), '/body.js'), '/intro.js'), '/game.js'), '/yt-bgm.js');
   if (f === 'pinball.html') {
     for (const [a, b] of PINBALL) { if (h.split(a).length !== 2) throw Error('pinball.html changed, cannot add: ' + a); h = h.replace(a, () => b); }
     h = add(add(h, '/face-swap.js'), '/pinball-win.js');

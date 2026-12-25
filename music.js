@@ -39,6 +39,9 @@
   function quiet() { return roulette && !ROULETTE_MUSIC && !opening && !document.getElementById('xgOv'); }
   function silent(u) { try { return SILENT.test(new URL(u, location.href).pathname); } catch (e) { return false; } }
   function busy() { if (quiet() || silent(location.href) || ownBusy(window)) return true; var f = document.querySelectorAll('iframe'); for (var i = 0; i < f.length; i++) if (silent(f[i].src) || ownBusy(f[i].contentWindow)) return true; return false; }
+  // true where the site has no music at the moment and nothing else is playing: yt-bgm.js plays there
+  function free() { if (opening || document.getElementById('xi') || !(quiet() || silent(location.href) || overlay())) return false; if (ownBusy(window)) return false; var f = document.querySelectorAll('iframe'); for (var i = 0; i < f.length; i++) if (ownBusy(f[i].contentWindow)) return false; return true; }
+  function overlay() { var f = document.querySelector('#xgOv iframe'); return !!f && silent(f.src); }
   function get(s, k) { try { return s.getItem(k); } catch (e) { return null; } }
   function set(s, k, v) { try { s.setItem(k, v); } catch (e) {} }
   var on = get(localStorage, 'xmasMusic') !== 'off', watchers = [], blocked = false, gain = 0;
@@ -96,7 +99,7 @@
   addEventListener('xmasintrostart', function () { opening = true; if (cur.i !== 0) change(0); });
   addEventListener('xmasintroend', function () { opening = false; if (!quiet()) change(nextOf(cur.i)); }); // on the silent roulette the song just fades out
   window.xmasMusic = {
-    get audio() { return cur.a; }, get other() { return old.a; }, isOn: function () { return on; }, tap: tap,
+    get audio() { return cur.a; }, get other() { return old.a; }, isOn: function () { return on; }, tap: tap, free: free,
     toggle: function () { on = !on; set(localStorage, 'xmasMusic', on ? 'on' : 'off'); blocked = false; watchers.forEach(function (f) { try { f(); } catch (e) {} }); },
     onchange: function (f) { watchers.push(f); }
   };
