@@ -26,12 +26,15 @@
     '오승환': 1, '송경선': 1, '오민진': 1, '허원강': 1, '임예을': 1, '이재욱': 1, '최윤미': 1, '이승현': 1}; // everyone else looks straight ahead
   // pictures cut at the jaw (no neck): the head sits lower, down in the collar of the winter coats (race.html)
   var LOW = '강성민 김인걸 이승현 박병도 허원강 이재욱 오승환 송재승 김도헌 현세은 김은진 김경희 홍성혜 최윤진 홍성철'.split(' ');
+  // hair hanging lower on one side than the chin: the middle of the chin, given by hand (0..1 of the picture's width; user, 12/25)
+  var CHIN = {'김은진': 0.525, '임예을': 0.58};
   window.xmasFaceTurn = function (c, name) {
+    c._cx = CHIN[name];
     c._low = LOW.indexOf(name) >= 0;
     if (window.xmasBody && xmasBody.ribbon) xmasBody.ribbon(c, name);
     if (!LOOKS[name]) return c;
     var m = document.createElement('canvas'); m.width = c.width; m.height = c.height; var g = m.getContext('2d');
-    g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); c._look = LOOKS[name]; if (window.xmasBody && xmasBody.ribbon) xmasBody.ribbon(m, name, 1); m._low = c._low; c._flip = m; return c;
+    g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); c._look = LOOKS[name]; if (window.xmasBody && xmasBody.ribbon) xmasBody.ribbon(m, name, 1); m._low = c._low; if (c._cx) m._cx = 1 - c._cx; c._flip = m; return c;
   };
   window.xmasFaceSide = function (c, dir) { return dir * (c._look || 0) < 0 ? c._flip : c; };
 

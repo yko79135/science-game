@@ -377,7 +377,7 @@ function chin(spr) { // where the chin is in a face picture (0..1): the lowest s
     var n = 60, c = document.createElement('canvas'); c.width = c.height = n; var x = c.getContext('2d'); x.drawImage(spr, 0, 0, n, n); var d = x.getImageData(0, 0, n, n).data;
     for (var j = n - 1; j > n / 2; j--) { var a = n, b = -1; for (var i = 0; i < n; i++) if (d[(j * n + i) * 4 + 3] > 120) { a = Math.min(a, i); b = i; } if (b - a > n * 0.16) { r = [clamp((a + b + 1) / 2 / n, 0.36, 0.64), (j + 1) / n]; break; } }
   } catch (e) {}
-  return spr._chin = r;
+  if (spr._cx) r[0] = spr._cx; return spr._chin = r;
 }
 function puppet(x, y, u, k, p, t) {
   var s = suit(k), d = p.dir || 1, spr = xmasFaceSide(face(k), d), S = shoulder(p), ft = p.feet || [[-0.18, 0], [0.18, 0]], hd = p.hand || [0.27, 0.62], bh = p.back || [-0.26, 0.63], hip = [0, -S[3]];

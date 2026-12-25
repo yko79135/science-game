@@ -233,7 +233,7 @@
   function chin(s) { // where the chin is in a face picture (0..1): the lowest solid row and its middle
     if (s._chin) return s._chin; var r = [0.5, 0.95], n = 60, x = canvas(n).getContext('2d'); x.drawImage(s, 0, 0, n, n); var d = x.getImageData(0, 0, n, n).data;
     for (var j = n - 1; j > n / 2; j--) { var a = n, b = -1; for (var i = 0; i < n; i++) if (d[(j * n + i) * 4 + 3] > 120) { a = Math.min(a, i); b = i; } if (b - a > n * 0.16) { r = [clamp((a + b + 1) / 2 / n, 0.36, 0.64), (j + 1) / n]; break; } }
-    return s._chin = r;
+    if (s._cx) r[0] = s._cx; return s._chin = r;
   }
   function headOn(g, s, x, y, size, rot) { // a head whose chin rests at x, y (in the collar) and that turns around the chin
     var c = chin(s); g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.drawImage(s, -c[0] * size, -c[1] * size, size, size); g.restore();
